@@ -9,7 +9,7 @@ domain: ibge-referencia
 dominio: macroeconomia
 has_lake: true
 homepage: https://servicodados.ibge.gov.br/api/docs
-licenca: Dados abertos do IBGE; uso livre com citação da fonte
+licenca: Sem licença declarada pela API; dados abertos do IBGE. Cite o IBGE como fonte.
 orgao: Instituto Brasileiro de Geografia e Estatística (IBGE)
 package_name: ibge-referencia-fetcher
 package_slug: ibge_referencia_fetcher

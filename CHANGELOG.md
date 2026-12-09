@@ -1,15 +1,20 @@
 # Changelog
 
-Todas as alterações notáveis neste projeto serão documentadas neste arquivo.
+Todas as mudanças notáveis deste projeto serão documentadas neste arquivo.
 
-O formato é baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/),
-e este projeto adere ao [Versionamento Semântico](https://semver.org/lang/pt-BR/).
+O formato segue [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/),
+e este projeto adere ao [Semantic Versioning](https://semver.org/lang/pt-BR/).
 
-## [0.1.0] - 2026-12-09
+## [Unreleased]
 
 ### Adicionado
-- Versão inicial do pacote `ibge-referencia-fetcher` (`quantilica ibge-referencia`).
-- Suporte a `list`, `check`, `sync` e verificação de frescor via SDK `FetcherApp`.
 
-- Conversor Universal Hive Parquet Lake com `DatasetSpec` em `lake.py`.
-
+- Pacote `ibge-referencia-fetcher` (`quantilica ibge-referencia`), com seis datasets lidos da API de dados abertos do IBGE:
+  - `municipios`: código de 7 dígitos, código de 6 dígitos (derivado), microrregião, mesorregião, região geográfica imediata e intermediária, UF e Grande Região;
+  - `distritos`, `estados` e `paises` (visão nivelada das localidades, códigos M49 e ISO);
+  - `cnae-subclasses`: subclasses da CNAE com a hierarquia até a seção, as notas e as atividades;
+  - `malhas`: malha municipal de cada UF em GeoJSON (qualidade mínima), partição `uf`, com WKB e envelope da geometria.
+- Coleta por conteúdo (sha256): a API não informa `ETag` nem `Last-Modified` e recusa `HEAD`; o `check` usa `head_or_get`.
+- Conferência do JSON antes de entrar no acervo (forma, chaves, prefixo da UF nas malhas).
+- Conversor do lake com `inventory()`, nomes de coluna em `snake_case` e códigos como texto, sem descartar nenhuma chave da fonte.
+- Documentação dos dados (`docs/`), com o dicionário de todas as variáveis.

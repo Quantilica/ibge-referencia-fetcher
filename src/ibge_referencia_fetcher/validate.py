@@ -71,7 +71,8 @@ def _validate_malha(payload: Any, uf: str | None, where: str) -> None:
     features = payload.get("features")
     if not isinstance(features, list) or not features:
         raise PayloadError(f"{where}: FeatureCollection sem feições")
-    prefix = UF_CODES.get(uf.upper()) if uf else None
+    sigla = uf.upper() if uf else None
+    prefix = UF_CODES.get(sigla) if sigla else None
     for i, feature in enumerate(features):
         props = feature.get("properties") if isinstance(feature, dict) else None
         geometry = feature.get("geometry") if isinstance(feature, dict) else None
@@ -80,7 +81,7 @@ def _validate_malha(payload: Any, uf: str | None, where: str) -> None:
             raise PayloadError(f"{where}: feição {i} sem codarea de 7 dígitos")
         if prefix is not None and not codarea.startswith(prefix):
             raise PayloadError(
-                f"{where}: feição {i} (codarea {codarea}) não é de {uf.upper()}"  # type: ignore[union-attr]
+                f"{where}: feição {i} (codarea {codarea}) não é de {sigla}"
             )
         if not isinstance(geometry, dict) or "coordinates" not in geometry:
             raise PayloadError(f"{where}: feição {i} sem geometria")

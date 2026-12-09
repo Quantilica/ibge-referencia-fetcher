@@ -1,0 +1,69 @@
+{
+  "fonte": "ibge-referencia",
+  "dataset": "paises",
+  "gerado_em": "2026-12-09T08:00:03+00:00",
+  "particoes": [],
+  "colunas": [
+    {
+      "nome": "pais_m49",
+      "tipos": [
+        "large_string"
+      ]
+    },
+    {
+      "nome": "pais_iso_alpha_2",
+      "tipos": [
+        "large_string"
+      ]
+    },
+    {
+      "nome": "pais_iso_alpha_3",
+      "tipos": [
+        "large_string"
+      ]
+    },
+    {
+      "nome": "pais_nome",
+      "tipos": [
+        "large_string"
+      ]
+    },
+    {
+      "nome": "regiao_intermediaria_m49",
+      "tipos": [
+        "large_string"
+      ]
+    },
+    {
+      "nome": "regiao_intermediaria_nome",
+      "tipos": [
+        "large_string"
+      ]
+    },
+    {
+      "nome": "sub_regiao_m49",
+      "tipos": [
+        "large_string"
+      ]
+    },
+    {
+      "nome": "sub_regiao_nome",
+      "tipos": [
+        "large_string"
+      ]
+    },
+    {
+      "nome": "regiao_m49",
+      "tipos": [
+        "large_string"
+      ]
+    },
+    {
+      "nome": "regiao_nome",
+      "tipos": [
+        "large_string"
+      ]
+    }
+  ],
+  "arquivos": 1
+}

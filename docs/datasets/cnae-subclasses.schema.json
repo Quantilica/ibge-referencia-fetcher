@@ -1,0 +1,87 @@
+{
+  "fonte": "ibge-referencia",
+  "dataset": "cnae-subclasses",
+  "gerado_em": "2026-12-09T08:00:03+00:00",
+  "particoes": [],
+  "colunas": [
+    {
+      "nome": "id",
+      "tipos": [
+        "large_string"
+      ]
+    },
+    {
+      "nome": "descricao",
+      "tipos": [
+        "large_string"
+      ]
+    },
+    {
+      "nome": "observacoes",
+      "tipos": [
+        "large_list<element: large_string>"
+      ]
+    },
+    {
+      "nome": "atividades",
+      "tipos": [
+        "large_list<element: large_string>"
+      ]
+    },
+    {
+      "nome": "classe_id",
+      "tipos": [
+        "large_string"
+      ]
+    },
+    {
+      "nome": "classe_descricao",
+      "tipos": [
+        "large_string"
+      ]
+    },
+    {
+      "nome": "classe_observacoes",
+      "tipos": [
+        "large_list<element: large_string>"
+      ]
+    },
+    {
+      "nome": "grupo_id",
+      "tipos": [
+        "large_string"
+      ]
+    },
+    {
+      "nome": "grupo_descricao",
+      "tipos": [
+        "large_string"
+      ]
+    },
+    {
+      "nome": "divisao_id",
+      "tipos": [
+        "large_string"
+      ]
+    },
+    {
+      "nome": "divisao_descricao",
+      "tipos": [
+        "large_string"
+      ]
+    },
+    {
+      "nome": "secao_id",
+      "tipos": [
+        "large_string"
+      ]
+    },
+    {
+      "nome": "secao_descricao",
+      "tipos": [
+        "large_string"
+      ]
+    }
+  ],
+  "arquivos": 1
+}

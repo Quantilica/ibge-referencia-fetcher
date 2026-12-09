@@ -1,0 +1,45 @@
+{
+  "fonte": "ibge-referencia",
+  "dataset": "estados",
+  "gerado_em": "2026-12-09T08:00:03+00:00",
+  "particoes": [],
+  "colunas": [
+    {
+      "nome": "uf_id",
+      "tipos": [
+        "large_string"
+      ]
+    },
+    {
+      "nome": "uf_sigla",
+      "tipos": [
+        "large_string"
+      ]
+    },
+    {
+      "nome": "uf_nome",
+      "tipos": [
+        "large_string"
+      ]
+    },
+    {
+      "nome": "regiao_id",
+      "tipos": [
+        "large_string"
+      ]
+    },
+    {
+      "nome": "regiao_sigla",
+      "tipos": [
+        "large_string"
+      ]
+    },
+    {
+      "nome": "regiao_nome",
+      "tipos": [
+        "large_string"
+      ]
+    }
+  ],
+  "arquivos": 1
+}

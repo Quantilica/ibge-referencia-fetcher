@@ -62,10 +62,9 @@ def path_builder(
 class IbgeReferenciaFetcherApp(FetcherApp):
     """``FetcherApp`` do ``ibge-referencia``.
 
-    A API do IBGE (Cloudflare, ``cache-control: max-age`` de 7 a 30 dias) não manda
-    ``ETag`` nem ``Last-Modified`` e recusa ``HEAD`` com 405. A política é
-    ``REMOTE_ONLY``: o conteúdo decide, por sha256, e uma resposta igual à última
-    versão do bruto não cria versão nova.
+    A API do IBGE não manda ``ETag`` nem ``Last-Modified`` e recusa ``HEAD`` com
+    405. A política é ``REMOTE_ONLY``: o conteúdo decide, por sha256, e uma
+    resposta igual à última versão do bruto não cria versão nova.
     """
 
     # O sidecar registra que a data de origem é a da coleta, e não uma data
@@ -156,7 +155,10 @@ fetcher = IbgeReferenciaFetcherApp(
         id="ibge-referencia",
         nome="Referências territoriais e classificações do IBGE",
         orgao="Instituto Brasileiro de Geografia e Estatística (IBGE)",
-        licenca="Dados abertos do IBGE; uso livre com citação da fonte",
+        licenca=(
+            "Sem licença declarada pela API; dados abertos do IBGE. "
+            "Cite o IBGE como fonte."
+        ),
         homepage="https://servicodados.ibge.gov.br/api/docs",
         cadencia="yearly",
         dominio="macroeconomia",
@@ -182,7 +184,7 @@ def convert(
     try:
         from ibge_referencia_fetcher import lake
     except ImportError as exc:
-        raise RuntimeError(
+        raise ImportError(
             "Conversão para o lake requer o extra 'analysis'. "
             "Instale com: quantilica install ibge-referencia --extra analysis"
         ) from exc

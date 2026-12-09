@@ -1,0 +1,53 @@
+{
+  "fonte": "ibge-referencia",
+  "dataset": "malhas",
+  "gerado_em": "2026-12-09T08:00:03+00:00",
+  "particoes": [
+    "uf"
+  ],
+  "colunas": [
+    {
+      "nome": "codarea",
+      "tipos": [
+        "large_string"
+      ]
+    },
+    {
+      "nome": "geometry",
+      "tipos": [
+        "large_string"
+      ]
+    },
+    {
+      "nome": "geom_wkb",
+      "tipos": [
+        "large_binary"
+      ]
+    },
+    {
+      "nome": "bbox_minx",
+      "tipos": [
+        "double"
+      ]
+    },
+    {
+      "nome": "bbox_miny",
+      "tipos": [
+        "double"
+      ]
+    },
+    {
+      "nome": "bbox_maxx",
+      "tipos": [
+        "double"
+      ]
+    },
+    {
+      "nome": "bbox_maxy",
+      "tipos": [
+        "double"
+      ]
+    }
+  ],
+  "arquivos": 3
+}
