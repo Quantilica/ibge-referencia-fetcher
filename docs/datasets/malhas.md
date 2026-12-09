@@ -60,7 +60,7 @@ O contorno dos municípios de cada UF, na malha da API de malhas do IBGE (versã
 - O fetcher baixa uma malha por UF: `https://servicodados.ibge.gov.br/api/v3/malhas/estados/<UF>?formato=application/vnd.geo%2Bjson&intrarregiao=municipio&qualidade=minima`, de poucos KB (DF) a algumas centenas (SP).
 - O `+` de `vnd.geo+json` vai codificado (`%2B`). Com o `+` cru a API lê um espaço e devolve SVG, não GeoJSON; o conteúdo recebido é conferido e um SVG não entra no acervo.
 - A API não informa `ETag` nem `Last-Modified`. A política é `remote_only`: o conteúdo decide, por sha256.
-- No bruto, cada UF fica em `malhas/malha-municipios-<uf>@AAAAMMDD.json`, com a data da coleta.
+- No bruto, cada UF fica em `malhas/malhas_<uf>@AAAAMMDD.json`, com a data da coleta.
 - Antes de entrar no acervo, o JSON é conferido: `FeatureCollection` não vazio, cada feição com `codarea` de 7 dígitos que começa pelo código da UF do arquivo, e com geometria.
 - Conferido em 2026-12-09 em três UFs (AC, AP e DF). As outras 24 não foram baixadas nesta revisão; passam pela mesma conferência a cada coleta.
 
@@ -86,7 +86,7 @@ Descrições conferidas contra as respostas de 2026-12-09. A fonte só traz `cod
 
 ## No lake
 
-- Dataset `ibge-referencia/malhas`, particionado por `uf` (sigla, texto): um Parquet por UF, `uf=AC/malha-municipios-ac.parquet`. A coluna `uf` está no caminho, não dentro do arquivo.
+- Dataset `ibge-referencia/malhas`, particionado por `uf` (sigla, texto): um Parquet por UF, `uf=AC/malhas_ac.parquet`. A coluna `uf` está no caminho, não dentro do arquivo.
 - A propriedade `codarea` é preservada como texto.
 - Colunas acrescentadas, por pedido da norma do lake para geometrias: `geom_wkb` e o envelope `bbox_minx`, `bbox_miny`, `bbox_maxx` e `bbox_maxy`, calculados da geometria da fonte, sem reprojetar (a malha vem em SIRGAS 2000, em longitude e latitude). A coluna `geometry` guarda o GeoJSON da fonte como texto.
 - O conversor recusa uma malha cujos `codarea` não comecem pelo código da UF do nome do arquivo.

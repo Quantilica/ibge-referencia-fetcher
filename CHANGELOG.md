@@ -7,8 +7,13 @@ e este projeto adere ao [Semantic Versioning](https://semver.org/lang/pt-BR/).
 
 ## [Unreleased]
 
+### Alterado
+
+- O bruto das malhas passa a `malhas/malhas_<uf>@AAAAMMDD.json` (antes `malhas/malha-municipios-<uf>@...`): o arquivo começa pelo nome da pasta, que é o do grupo e do dataset. O Parquet de cada UF passa a `uf=XX/malhas_<uf>.parquet`.
+
 ### Adicionado
 
+- Teste que percorre o catálogo inteiro e confere que grupo, pasta do bruto, dataset do lake e prefixo do arquivo coincidem e que os ids seguem a gramática.
 - Pacote `ibge-referencia-fetcher` (`quantilica ibge-referencia`), com seis datasets lidos da API de dados abertos do IBGE:
   - `municipios`: código de 7 dígitos, código de 6 dígitos (derivado), microrregião, mesorregião, região geográfica imediata e intermediária, UF e Grande Região;
   - `distritos`, `estados` e `paises` (visão nivelada das localidades, códigos M49 e ISO);

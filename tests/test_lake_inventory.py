@@ -40,7 +40,7 @@ def test_inventory_marca_versoes_anteriores_como_superadas(raw_dir: Path) -> Non
 
 
 def test_inventory_uma_versao_por_uf_nas_malhas(raw_dir: Path) -> None:
-    antigo = _write(raw_dir / "malhas" / "malha-municipios-df@20261001.json")
+    antigo = _write(raw_dir / "malhas" / "malhas_df@20261001.json")
     items = _by_path(converter.inventory(raw_dir))
 
     assert items[antigo].skip_reason == "superado"

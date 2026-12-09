@@ -204,7 +204,7 @@ def test_malha_valida_entra_no_acervo(
 
     out = fetcher.download_entry(entry, tmp_path)
 
-    assert out.parent.name == "malhas" and out.name.startswith("malha-municipios-df@")
+    assert out.parent.name == "malhas" and out.name.startswith("malhas_df@")
     # O ``+`` de ``vnd.geo+json`` sai codificado no pedido.
     assert "formato=application%2Fvnd.geo%2Bjson" in pedidos[0] or (
         "formato=application/vnd.geo%2Bjson" in pedidos[0]

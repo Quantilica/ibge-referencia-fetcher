@@ -55,6 +55,3 @@ UF_CODES: dict[str, str] = {
 
 UFS: tuple[str, ...] = tuple(UF_CODES)
 """Siglas das 27 UFs, na ordem do código IBGE."""
-
-MALHA_BASE_ID = "malha-municipios"
-"""Prefixo do nome do bruto de cada malha (``malha-municipios-<uf>@AAAAMMDD.json``)."""

@@ -41,7 +41,7 @@ except ImportError as exc:
 
 from ibge_referencia_fetcher import __version__
 
-from .constants import MALHA_BASE_ID, SOURCE_ID, UF_CODES
+from .constants import SOURCE_ID, UF_CODES
 from .validate import load_json, validate_payload
 
 logger = logging.getLogger(__name__)
@@ -69,7 +69,7 @@ DERIVED_COLUMNS: dict[str, tuple[str, ...]] = {
 """Colunas que o conversor acrescenta, por dataset (o resto vem da fonte)."""
 
 MANIFEST_SUFFIX = ".manifest.json"
-_MALHA_FILE = re.compile(rf"^{re.escape(MALHA_BASE_ID)}-([a-z]{{2}})$")
+_MALHA_FILE = re.compile(r"^malhas_([a-z]{2})$")
 _CODE_7 = re.compile(r"^\d{7}$")
 
 
@@ -168,7 +168,7 @@ def malha_frame(payload: dict[str, Any]) -> pl.DataFrame:
 
 
 def uf_of_malha(path: Path) -> str | None:
-    """Sigla da UF no nome do bruto (``malha-municipios-sp@...``), em maiúsculas."""
+    """Sigla da UF no nome do bruto (``malhas_sp@...``), em maiúsculas."""
     match = _MALHA_FILE.match(file_key(path))
     if match is None:
         return None

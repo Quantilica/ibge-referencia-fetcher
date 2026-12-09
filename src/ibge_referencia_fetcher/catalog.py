@@ -1,7 +1,8 @@
 """Dataset catalog for ibge-referencia-fetcher.
 
-Seis grupos, um por dataset do lake. Os cinco primeiros têm uma entrada cada
-(um arquivo JSON da API); ``malhas`` tem uma por UF.
+Seis grupos, um por dataset do lake: o grupo, a pasta do bruto e o dataset têm o
+mesmo nome. Os cinco primeiros têm uma entrada cada (um arquivo JSON da API);
+``malhas`` tem uma por UF (``malhas/malhas_<uf>@AAAAMMDD.json``).
 """
 
 from __future__ import annotations
@@ -12,7 +13,6 @@ from ._catalog_base import DatasetEntry, GroupInfo, static_dataset
 from .constants import (
     CNAE_SUBCLASSES_URL,
     LOCALIDADES_URL,
-    MALHA_BASE_ID,
     MALHAS_QUERY,
     MALHAS_URL,
     UFS,
@@ -43,12 +43,12 @@ def _malhas() -> list[dict[str, Any]]:
     for uf in UFS:
         entry = static_dataset(
             "malhas",
-            id=f"{MALHA_BASE_ID}-{uf.lower()}",
+            id=f"malhas_{uf.lower()}",
             name=f"Malha municipal de {uf} (GeoJSON, qualidade mínima)",
             url=f"{MALHAS_URL}/{uf}?{MALHAS_QUERY}",
             ext="json",
         )
-        entries.append({**entry.to_dict(), "uf": uf})
+        entries.append({**entry.to_dict(), "base_id": "malhas", "uf": uf})
     return entries
 
 

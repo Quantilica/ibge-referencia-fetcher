@@ -6,7 +6,11 @@ import datetime as dt
 from pathlib import Path
 from typing import Any
 
-from quantilica.core.storage import BaseDataRepository, stamp_filename
+from quantilica.core.storage import (
+    BaseDataRepository,
+    build_stamped_filename,
+    format_partition_token,
+)
 
 
 class DataRepository(BaseDataRepository):
@@ -23,14 +27,16 @@ class DataRepository(BaseDataRepository):
     ) -> Path:
         """Compute the local path for a dataset entry.
 
-        O caminho é ``<grupo>/<base_id>@AAAAMMDD.<ext>``. A API do IBGE não manda
-        ``Last-Modified``: o carimbo é a data da coleta. O sync decide pelo
+        O caminho é ``<grupo>/<grupo>[_<uf>]@AAAAMMDD.<ext>``: o arquivo começa pelo
+        nome da pasta, e a malha de cada UF leva a sigla em minúsculas. A API do IBGE
+        não manda ``Last-Modified``: o carimbo é a data da coleta. O sync decide pelo
         conteúdo (sha256), então uma resposta igual à última versão não cria
         arquivo novo, e o carimbo só muda quando o dado muda.
         """
         group = entry.get("group", "default")
         ext = entry.get("ext", "json")
-        base_id = entry.get("base_id", entry.get("id", "dataset"))
         timestamp = last_modified or dt.date.today()
-        filename = stamp_filename(base_id, ext, timestamp)
+        filename = build_stamped_filename(
+            group, format_partition_token(entry), ext=ext, timestamp=timestamp
+        )
         return self.storage.path_for(f"{group}/{filename}")

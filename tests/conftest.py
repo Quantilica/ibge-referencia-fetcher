@@ -27,10 +27,6 @@ def raw_dir(tmp_path: Path) -> Path:
         shutil.copy(FIXTURES / fixture, target)
     malhas = raw / "malhas"
     malhas.mkdir()
-    shutil.copy(
-        FIXTURES / "malha_df.json", malhas / "malha-municipios-df@20261209.json"
-    )
-    shutil.copy(
-        FIXTURES / "malha_ap.json", malhas / "malha-municipios-ap@20261209.json"
-    )
+    shutil.copy(FIXTURES / "malha_df.json", malhas / "malhas_df@20261209.json")
+    shutil.copy(FIXTURES / "malha_ap.json", malhas / "malhas_ap@20261209.json")
     return raw

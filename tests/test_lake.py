@@ -78,8 +78,8 @@ def test_snapshots_sem_particao_e_malhas_por_uf(raw_dir: Path, tmp_path: Path) -
         for p in _dataset_dir(lake, "malhas").rglob("*.parquet")
     )
     assert malhas == [
-        "uf=AP/malha-municipios-ap.parquet",
-        "uf=DF/malha-municipios-df.parquet",
+        "uf=AP/malhas_ap.parquet",
+        "uf=DF/malhas_df.parquet",
     ]
 
 
@@ -156,7 +156,7 @@ def test_malha_com_uf_trocada_e_erro(raw_dir: Path, tmp_path: Path) -> None:
     """O bruto do AP gravado como se fosse do AC não entra no lake."""
     shutil.copy(
         FIXTURES / "malha_ap.json",
-        raw_dir / "malhas" / "malha-municipios-ac@20261209.json",
+        raw_dir / "malhas" / "malhas_ac@20261209.json",
     )
     res = converter.convert(raw_dir, tmp_path / "lake", datasets=["malhas"])
 
@@ -167,10 +167,10 @@ def test_malha_com_uf_trocada_e_erro(raw_dir: Path, tmp_path: Path) -> None:
 def test_malha_com_nome_de_uf_desconhecida(raw_dir: Path, tmp_path: Path) -> None:
     shutil.copy(
         FIXTURES / "malha_ap.json",
-        raw_dir / "malhas" / "malha-municipios-xx@20261209.json",
+        raw_dir / "malhas" / "malhas_xx@20261209.json",
     )
     res = converter.convert(raw_dir, tmp_path / "lake", datasets=["malhas"])
-    assert res.errors == ["malha-municipios-xx@20261209.json: UF não reconhecida"]
+    assert res.errors == ["malhas_xx@20261209.json: UF não reconhecida"]
 
 
 def test_nome_de_coluna() -> None:

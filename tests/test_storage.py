@@ -20,7 +20,7 @@ def test_malha_por_uf_fica_na_pasta_de_malhas(tmp_path: Path) -> None:
     repo = DataRepository(tmp_path)
     entry = next(e for e in list_datasets("malhas") if e["uf"] == "SP")
     path = repo.path_for_entry(entry, last_modified=dt.date(2026, 12, 9))
-    assert path == tmp_path / "malhas" / "malha-municipios-sp@20261209.json"
+    assert path == tmp_path / "malhas" / "malhas_sp@20261209.json"
 
 
 def test_sem_last_modified_o_carimbo_e_o_dia_da_coleta(tmp_path: Path) -> None:

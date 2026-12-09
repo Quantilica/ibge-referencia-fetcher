@@ -74,7 +74,8 @@ def test_malhas_uma_por_uf_com_o_mais_do_geojson_codificado() -> None:
         assert query["intrarregiao"] == ["municipio"]
         assert query["qualidade"] == ["minima"]
         assert urlsplit(entry["url"]).path.endswith(f"/estados/{entry['uf']}")
-        assert entry["base_id"] == f"malha-municipios-{entry['uf'].lower()}"
+        assert entry["base_id"] == "malhas"
+        assert entry["id"] == f"malhas_{entry['uf'].lower()}"
 
 
 def test_ufs_do_catalogo_batem_com_as_do_ibge() -> None:
