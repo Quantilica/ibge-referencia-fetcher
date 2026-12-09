@@ -24,13 +24,13 @@ classifiers = [
     "Typing :: Typed",
 ]
 dependencies = [
-    "quantilica-core>=0.19.0",
+    "quantilica-core>=0.30.0",
 ]
 
 [project.optional-dependencies]
 analysis = [
     "polars>=1.0.0",
-    "quantilica-analytics>=0.7.0",
+    "quantilica-analytics>=0.18.1",
 ]
 
 [project.urls]
@@ -55,7 +55,8 @@ dev = [
     "ruff>=0.9.0",
     "pytest>=8.0.0",
     "pytest-cov>=7.1",
-    "quantilica-cli>=0.22.0",
+    "quantilica-cli>=0.34.0",
+    "quantilica-core[docs]>=0.30.0",
     "typer>=0.15.0",
     "rich>=13.0.0",
 ]
@@ -80,7 +81,8 @@ url = "https://index.quantilica.com/simple/"
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 pythonpath = ["src"]
-addopts = ["-p", "no:cacheprovider"]
+addopts = ["-p", "no:cacheprovider", "-m", "not network"]
+markers = ["network: acessa a rede (excluido por padrao; use -m network)"]
 
 [tool.ruff]
 line-length = 88

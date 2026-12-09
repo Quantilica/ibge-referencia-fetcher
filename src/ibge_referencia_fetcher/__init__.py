@@ -1,4 +1,4 @@
-"""Coletor e conversor Lake Hive das referências territoriais e classificações do IBGE (municípios, distritos, estados, países, malhas e CNAE)."""
+"""Coletor e conversor Lake Hive das referências territoriais do IBGE."""
 
 from importlib.metadata import PackageNotFoundError, version
 
