@@ -1,6 +1,6 @@
 [project]
 name = "ibge-referencia-fetcher"
-version = "0.1.0"
+version = "0.1.1"
 description = "Coletor e conversor Lake Hive das referências territoriais e classificações do IBGE (municípios, distritos, estados, países, malhas e CNAE)"
 readme = "README.md"
 authors = [

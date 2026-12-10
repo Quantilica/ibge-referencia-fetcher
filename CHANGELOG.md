@@ -7,6 +7,12 @@ e este projeto adere ao [Semantic Versioning](https://semver.org/lang/pt-BR/).
 
 ## [Unreleased]
 
+## [0.1.1] - 2026-12-10
+
+### Alterado
+
+- A publicação do wheel passa a gerar atestação de build (proveniência SLSA) e a anexar o arquivo de metadados do pacote (PEP 658) à release.
+
 ## [0.1.0] - 2026-12-09
 
 ### Adicionado
