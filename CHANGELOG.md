@@ -7,9 +7,7 @@ e este projeto adere ao [Semantic Versioning](https://semver.org/lang/pt-BR/).
 
 ## [Unreleased]
 
-### Alterado
-
-- O bruto das malhas passa a `malhas/malhas_<uf>@AAAAMMDD.json` (antes `malhas/malha-municipios-<uf>@...`): o arquivo começa pelo nome da pasta, que é o do grupo e do dataset. O Parquet de cada UF passa a `uf=XX/malhas_<uf>.parquet`.
+## [0.1.0] - 2026-12-09
 
 ### Adicionado
 
