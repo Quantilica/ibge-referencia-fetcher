@@ -7,6 +7,10 @@ e este projeto adere ao [Semantic Versioning](https://semver.org/lang/pt-BR/).
 
 ## [Unreleased]
 
+### Alterado
+
+- A página `municipios` e o teste de junção municipal deixam de afirmar que o `mun_6_to_7` do analytics erra nas nove exceções do dígito verificador: a partir da 0.20 do `quantilica-analytics` ele devolve o código oficial dessas nove. O teste novo confere o `mun_6_to_7` com a tabela dos 5.571 municípios e aceita as duas versões nas nove exceções, então o piso do analytics não muda; a junção por `municipio_id_6` segue sendo a forma que não depende da versão.
+
 ## [0.1.1] - 2026-12-10
 
 ### Alterado
