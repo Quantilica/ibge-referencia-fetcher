@@ -30,8 +30,8 @@ dependencies = [
 
 [project.optional-dependencies]
 analysis = [
-    "polars>=1.0.0",
-    "quantilica-analytics>=0.18.1",
+    "polars>=1.30.0",
+    "quantilica-analytics>=0.18.2",
 ]
 
 [project.urls]
