@@ -7,6 +7,8 @@ e este projeto adere ao [Semantic Versioning](https://semver.org/lang/pt-BR/).
 
 ## [Unreleased]
 
+## [0.1.2] - 2026-12-14
+
 ### Corrigido
 
 - Pisos do extra `analysis`: `quantilica-analytics>=0.18.2` e `polars>=1.30.0`. Com o piso antigo (`polars>=1.0.0`), a resolução mínima instalava um polars sem `write_parquet(metadata=)` e as suítes do lake falhavam; o analytics 0.18.2 é a primeira versão que exige o polars 1.30.
