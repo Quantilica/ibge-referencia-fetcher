@@ -8,6 +8,11 @@ usam a resposta gravada com os 5.571 municípios.
 
 from __future__ import annotations
 
+import json
+import os
+import re
+import unicodedata
+from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
@@ -187,3 +192,276 @@ def test_codigo_fora_do_formato_e_recusado() -> None:
     rows[0]["municipio-id"] = 110001
     with pytest.raises(ValueError, match="7 dígitos"):
         localidades_frame("municipios", rows)
+
+
+# ---------------------------------------------------------------------------
+# Cobertura contra o lake local publicado (só leitura)
+# ---------------------------------------------------------------------------
+#
+# Critério de "sem perda de linhas" (plano da safra de dezembro, junção municipal):
+# juntar à esquerda as linhas de uma fonte com ``municipios`` pelo código municipal
+# (1) não muda a contagem de linhas, porque a chave da tabela é única, e
+# (2) deixa sem município no máximo ``LIMIAR_PERDA_LINHAS`` das linhas com código e
+#     ``LIMIAR_PERDA_DISTINTOS`` dos códigos distintos. A referência é a resposta
+#     gravada com os 5.571 municípios (a mesma que o conversor publica); o lake do
+#     ``ibge-referencia`` ainda não está publicado.
+# Os limiares ficam acima do que o lake mostrou em 16/12/2026 (SIM: 0,11% das linhas
+# sem município, todas ``<UF>0000``; RFB por nome e UF: 0,18% das linhas e 0,43% dos
+# distintos) e abaixo do que seria uma junção quebrada.
+LIMIAR_PERDA_LINHAS = 0.005
+LIMIAR_PERDA_DISTINTOS = 0.01
+# A base territorial do DATASUS (``tb_municip``) traz também os municípios extintos
+# (153 em 16/12/2026): é o único dataset em que a fonte tem MAIS códigos que a tabela.
+MAX_EXTRAS_BASE_TERRITORIAL = 300
+
+# (fonte, dataset, coluna, dígitos do código). O DATASUS usa o código de 6 dígitos; o
+# SICONFI, o de 7. Só colunas de município de residência/ocorrência/estabelecimento.
+CODIGOS_DATASUS = [
+    ("sim-do-cid10", "codmunres", 6),
+    ("sih-rd", "munic_res", 6),
+    ("cnes-st", "codufmun", 6),
+    ("sinan-deng", "id_municip", 6),
+]
+
+
+def _lake_local() -> Path:
+    return Path(os.environ.get("QUANTILICA_LAKE_DIR") or "/mnt/hd4tb/lake")
+
+
+def _estado_do_lake() -> Path:
+    return Path(
+        os.environ.get("QUANTILICA_LAKE_ESTADO")
+        or Path.home() / ".local/state/quantilica/lake-estado.json"
+    )
+
+
+def _exigir_fonte_publicada(lake: Path, fonte: str) -> Path:
+    """Pasta da fonte no lake local, ou ``pytest.skip`` se ela não estiver publicada.
+
+    Publicada = a pasta existe, não está em atualização (``_em-atualizacao.json``) e,
+    havendo arquivo de estado do lake, ele a registra como ``publicado``."""
+    pasta = lake / fonte
+    if not pasta.is_dir():
+        pytest.skip(f"lake local sem a fonte {fonte!r} em {lake}")
+    if (pasta / "_em-atualizacao.json").exists():
+        pytest.skip(f"fonte {fonte!r} em atualização no lake local")
+    estado = _estado_do_lake()
+    if estado.is_file():
+        try:
+            fontes = json.loads(estado.read_text(encoding="utf-8")).get("fontes", {})
+        except (OSError, ValueError):
+            fontes = {}
+        resultado = (fontes.get(fonte) or {}).get("resultado")
+        if fontes and resultado != "publicado":
+            pytest.skip(f"fonte {fonte!r} não está publicada no lake ({resultado!r})")
+    return pasta
+
+
+def _ultimo_parquet(pasta: Path, dataset: str) -> Path:
+    """O Parquet mais recente do dataset (último na ordem do caminho, que é a da
+    partição ``ano=/mes=``)."""
+    arquivos = sorted((pasta / dataset).rglob("*.parquet"))
+    if not arquivos:
+        pytest.skip(f"dataset {pasta.name}/{dataset} sem Parquet no lake local")
+    return arquivos[-1]
+
+
+@pytest.fixture(scope="module")
+def lake_local() -> Path:
+    lake = _lake_local()
+    if not lake.is_dir():
+        pytest.skip(f"lake local ausente: {lake}")
+    return lake
+
+
+@dataclass(frozen=True)
+class Cobertura:
+    linhas: int  # linhas com código
+    sem_municipio: int  # dessas, as que não acharam município
+    distintos: int
+    distintos_sem_municipio: int
+    desconhecidos: frozenset[str]  # códigos distintos sem município
+
+    @property
+    def perda_linhas(self) -> float:
+        return self.sem_municipio / self.linhas
+
+    @property
+    def perda_distintos(self) -> float:
+        return self.distintos_sem_municipio / self.distintos
+
+
+def medir_cobertura(
+    codigos: pl.Series, municipios: pl.DataFrame, digitos: int
+) -> Cobertura:
+    """Junta à esquerda ``codigos`` (6 ou 7 dígitos) com ``municipios`` e mede a perda.
+
+    Falha se a junção mudar a contagem de linhas (chave duplicada na referência)."""
+    chave = "municipio_id_6" if digitos == 6 else "municipio_id"
+    consumidor = pl.DataFrame({"codigo": codigos.cast(pl.Utf8)}).filter(
+        pl.col("codigo").is_not_null()
+    )
+    referencia = municipios.select(
+        pl.col(chave).alias("codigo"), pl.col("municipio_id").alias("ibge_id")
+    )
+    juntado = consumidor.join(referencia, on="codigo", how="left")
+    assert juntado.height == consumidor.height, "a junção mudou a contagem de linhas"
+    sem = juntado.filter(pl.col("ibge_id").is_null())
+    desconhecidos = frozenset(sem["codigo"].unique().to_list())
+    return Cobertura(
+        linhas=consumidor.height,
+        sem_municipio=sem.height,
+        distintos=consumidor["codigo"].n_unique(),
+        distintos_sem_municipio=len(desconhecidos),
+        desconhecidos=desconhecidos,
+    )
+
+
+def _exigir_cobertura(cob: Cobertura) -> None:
+    assert cob.linhas > 0
+    assert cob.perda_linhas <= LIMIAR_PERDA_LINHAS, cob
+    assert cob.perda_distintos <= LIMIAR_PERDA_DISTINTOS, cob
+
+
+def _municipio_ignorado_da_uf(codigo: str) -> bool:
+    """``<UF>0000``: o DATASUS registra assim o município ignorado dentro da UF."""
+    return codigo.endswith("0000") and codigo[:2] in set(UF_CODES.values())
+
+
+def test_medir_cobertura_conta_a_perda_e_mantem_as_linhas(
+    municipios: pl.DataFrame,
+) -> None:
+    codigos = pl.Series(["110001", "110001", "330000", None, "999999"])
+    cob = medir_cobertura(codigos, municipios, 6)
+    assert (cob.linhas, cob.sem_municipio) == (4, 2)
+    assert (cob.distintos, cob.distintos_sem_municipio) == (3, 2)
+    assert cob.desconhecidos == {"330000", "999999"}
+    assert cob.perda_linhas == 0.5
+    assert _municipio_ignorado_da_uf("330000")
+    assert not _municipio_ignorado_da_uf("999999")
+
+
+def test_medir_cobertura_recusa_referencia_com_chave_duplicada(
+    municipios: pl.DataFrame,
+) -> None:
+    duplicada = pl.concat([municipios, municipios.head(1)])
+    with pytest.raises(AssertionError, match="contagem de linhas"):
+        medir_cobertura(pl.Series(["110001"]), duplicada, 6)
+
+
+def test_fonte_nao_publicada_e_pulada(tmp_path: Path) -> None:
+    (tmp_path / "siconfi").mkdir()
+    (tmp_path / "siconfi" / "_em-atualizacao.json").write_text("{}")
+    with pytest.raises(pytest.skip.Exception, match="em atualização"):
+        _exigir_fonte_publicada(tmp_path, "siconfi")
+    with pytest.raises(pytest.skip.Exception, match="sem a fonte"):
+        _exigir_fonte_publicada(tmp_path, "datasus")
+
+
+@pytest.mark.parametrize(
+    ("dataset", "coluna", "digitos"),
+    CODIGOS_DATASUS,
+    ids=[f"{d}.{c}" for d, c, _ in CODIGOS_DATASUS],
+)
+def test_datasus_cobre_o_codigo_de_6_digitos(
+    lake_local: Path,
+    municipios: pl.DataFrame,
+    dataset: str,
+    coluna: str,
+    digitos: int,
+) -> None:
+    pasta = _exigir_fonte_publicada(lake_local, "datasus")
+    arquivo = _ultimo_parquet(pasta, dataset)
+    codigos = pl.read_parquet(arquivo, columns=[coluna])[coluna]
+    cob = medir_cobertura(codigos, municipios, digitos)
+    _exigir_cobertura(cob)
+    # O que não acha município é só "município ignorado da UF" (<UF>0000), nunca um
+    # código de 6 dígitos que a tabela devesse conhecer.
+    assert all(_municipio_ignorado_da_uf(c) for c in cob.desconhecidos), sorted(
+        cob.desconhecidos
+    )[:10]
+
+
+def test_base_territorial_do_datasus_tem_todos_os_municipios(
+    lake_local: Path, municipios: pl.DataFrame
+) -> None:
+    pasta = _exigir_fonte_publicada(lake_local, "datasus")
+    arquivo = _ultimo_parquet(pasta, "base-territorial-tb-municip")
+    base = pl.read_parquet(arquivo, columns=["co_municip", "co_municdv"])
+    codigos6 = set(base["co_municip"].drop_nulls())
+    assert set(municipios["municipio_id_6"]) <= codigos6
+    # A de 7 dígitos (com o DV da fonte) é a mesma da tabela, inclusive nas nove
+    # exceções do dígito verificador.
+    codigos7 = set(base["co_municdv"].drop_nulls())
+    assert set(municipios["municipio_id"]) <= codigos7
+    assert len(codigos6 - set(municipios["municipio_id_6"])) <= (
+        MAX_EXTRAS_BASE_TERRITORIAL
+    )
+
+
+def test_siconfi_entes_cobre_o_codigo_de_7_digitos(
+    lake_local: Path, municipios: pl.DataFrame
+) -> None:
+    pasta = _exigir_fonte_publicada(lake_local, "siconfi")
+    arquivo = _ultimo_parquet(pasta, "entes")
+    entes = pl.read_parquet(arquivo, columns=["cod_ibge"])["cod_ibge"].cast(pl.Utf8)
+    # União e estados têm código de 1 e 2 dígitos; só os municípios têm 7.
+    municipais = entes.filter(entes.str.len_chars() == 7)
+    assert municipais.len() > 5000
+    cob = medir_cobertura(municipais, municipios, 7)
+    _exigir_cobertura(cob)
+    assert cob.sem_municipio == 0, sorted(cob.desconhecidos)[:10]
+    # E o caminho inverso: nenhum município da tabela fica fora dos entes.
+    assert set(municipios["municipio_id"]) <= set(municipais)
+
+
+def _nome_normalizado(nome: str) -> str:
+    sem_acento = unicodedata.normalize("NFKD", nome).encode("ascii", "ignore").decode()
+    return re.sub(r"\s+", " ", sem_acento).strip().upper()
+
+
+def test_rfb_cnpj_cobre_os_municipios_por_nome_e_uf(
+    lake_local: Path, municipios: pl.DataFrame
+) -> None:
+    """O ``municipio`` do ``rfb-cnpj`` é o código da Receita (4 dígitos), não o do
+    IBGE: a ponte é o nome em ``rfb-cnpj/municipios``, junto com a UF do
+    estabelecimento. Mede a cobertura sobre os estabelecimentos do país (UF ``EX``,
+    exterior, fica de fora)."""
+    pasta = _exigir_fonte_publicada(lake_local, "rfb-cnpj")
+    receita = pl.read_parquet(
+        _ultimo_parquet(pasta, "municipios"), columns=["codigo", "descricao"]
+    )
+    assert receita["codigo"].n_unique() == receita.height
+    grupos = (
+        pl.scan_parquet(_ultimo_parquet(pasta, "estabelecimentos"))
+        .filter(pl.col("uf") != "EX")
+        .group_by("uf", "municipio")
+        .agg(pl.len().alias("estabelecimentos"))
+        .collect()
+    )
+    nomes = receita.with_columns(
+        pl.col("descricao")
+        .map_elements(_nome_normalizado, return_dtype=pl.Utf8)
+        .alias("nome")
+    ).select(pl.col("codigo").alias("municipio"), "nome")
+    ibge = municipios.select(
+        pl.col("uf_sigla").alias("uf"),
+        pl.col("municipio_nome")
+        .map_elements(_nome_normalizado, return_dtype=pl.Utf8)
+        .alias("nome"),
+        pl.col("municipio_id").alias("ibge_id"),
+    )
+    # nome + UF identifica um município do IBGE (sem homônimos dentro da UF)
+    assert ibge.select("uf", "nome").unique().height == ibge.height
+    juntado = grupos.join(nomes, on="municipio", how="left").join(
+        ibge, on=["uf", "nome"], how="left"
+    )
+    assert juntado.height == grupos.height, "a junção mudou o número de grupos"
+    assert juntado["nome"].null_count() == 0, "código da Receita sem nome em municipios"
+    sem = juntado.filter(pl.col("ibge_id").is_null())
+    total = int(grupos["estabelecimentos"].sum())
+    perda_linhas = int(sem["estabelecimentos"].sum()) / total
+    perda_distintos = sem.height / juntado.height
+    assert total > 50_000_000  # o retrato inteiro, não uma amostra
+    assert perda_linhas <= LIMIAR_PERDA_LINHAS, (perda_linhas, sem.head(10))
+    assert perda_distintos <= LIMIAR_PERDA_DISTINTOS, (perda_distintos, sem.head(10))
