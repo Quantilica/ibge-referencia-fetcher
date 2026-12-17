@@ -16,8 +16,8 @@ acrescentados. Uma chave do JSON que o contrato não declara faz a conversão do
 arquivo falhar; nenhuma é descartada em silêncio. As únicas colunas que a fonte não
 traz são as derivadas, declaradas em :data:`DERIVED_COLUMNS`.
 
-``malhas`` leva também as colunas reservadas do motor (``geom_wkb``, ``bbox_*``), que
-ficam fora do contrato: ver :func:`malha_conformada`.
+``malhas`` leva também as colunas reservadas do motor (``geom_wkb``, ``bbox_*``): elas
+ficam fora do contrato e o motor as grava como vêm.
 """
 
 from __future__ import annotations
@@ -33,9 +33,7 @@ from typing import Any, cast
 try:
     import polars as pl
     from quantilica.analytics.geo import extract_wkb_and_bbox
-    from quantilica.analytics.lake import ConvertResult, LakeError, LakeWriter
-    from quantilica.analytics.lake_nomes import RESERVADOS
-    from quantilica.analytics.lake_tipos import TiposError, conform_polars
+    from quantilica.analytics.lake import ConvertResult, LakeWriter
     from quantilica.analytics.schema import DataContract
     from quantilica.core.lake import (
         SCHEMA_VERSION,
@@ -189,26 +187,6 @@ def malha_frame(payload: dict[str, Any]) -> pl.DataFrame:
     return frame.insert_column(1, pl.Series("geometry", geometry, dtype=pl.Utf8))
 
 
-def malha_conformada(frame: pl.DataFrame) -> pl.DataFrame:
-    """Aplica o contrato de ``malhas`` às colunas de dados e mantém as reservadas.
-
-    ``geom_wkb`` e ``bbox_*`` são colunas reservadas do motor: não entram no contrato
-    e o motor de escrita, com contrato, rejeitaria (``colunas_extras = "erro"``) e
-    descartaria colunas que o contrato não declara. Por isso o conversor conforma só
-    as colunas de dados (renomeia, converte e confere a taxa de falhas, como o motor) e
-    acrescenta as reservadas depois, já no tipo certo.
-
-    Raises:
-        LakeError: Uma coluna de dados não conforma ao contrato.
-    """
-    reserved = [name for name in frame.columns if name in RESERVADOS]
-    try:
-        conformed = conform_polars(frame.drop(reserved), contrato("malhas"))
-    except TiposError as exc:
-        raise LakeError(str(exc)) from exc
-    return cast("pl.DataFrame", conformed.data).hstack(frame.select(reserved))
-
-
 def uf_of_malha(path: Path) -> str | None:
     """Sigla da UF no nome do bruto (``malhas_sp@...``), em maiúsculas."""
     match = _MALHA_FILE.match(file_key(path))
@@ -264,7 +242,7 @@ def _build_frame(dataset: str, path: Path, uf: str | None) -> pl.DataFrame:
     payload = load_json(path)
     validate_payload(dataset, payload, uf=uf)
     if dataset == "malhas":
-        return malha_conformada(malha_frame(payload))
+        return malha_frame(payload)
     if dataset == "cnae-subclasses":
         return cnae_frame(payload)
     return localidades_frame(dataset, payload)
@@ -326,9 +304,7 @@ class IbgeReferenciaLakeConverter:
                         continue
                     partitions = {"uf": uf}
                 try:
-                    # Em malhas as colunas reservadas ficam fora do contrato (ver
-                    # malha_conformada): o motor escreve o quadro já tipado.
-                    contract = None if dataset == "malhas" else contrato(dataset)
+                    contract = contrato(dataset)
                     if writer.is_current(
                         path, partitions=partitions, contract=contract
                     ):

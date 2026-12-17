@@ -285,14 +285,24 @@ def test_dataset_is_converted_with_names_and_types_of_the_contract(
     assert check_dataset(lake / SOURCE_ID / dataset_id) == []
 
 
-@pytest.mark.parametrize("dataset_id", [d for d in DATASETS if d != "malhas"])
+@pytest.mark.parametrize("dataset_id", DATASETS)
 def test_footer_records_schema_contract_and_converter(
     dataset_id: str, raw_dir: Path, tmp_path: Path
 ) -> None:
     lake = tmp_path / "lake"
     converter.convert(raw_dir, lake, datasets=[dataset_id])
 
-    [parquet] = _parquets(lake, dataset_id)
+    for parquet in _parquets(lake, dataset_id):
+        _assert_footer(parquet, dataset_id)
+    descriptor = json.loads(
+        (lake / SOURCE_ID / dataset_id / "_dataset.json").read_text()
+    )
+    assert descriptor["schema_version"] == 2
+    assert descriptor["contract_version"] == 2
+    assert descriptor["dataset_id"] == dataset_id
+
+
+def _assert_footer(parquet: Path, dataset_id: str) -> None:
     meta = _meta(parquet)
     assert meta["quantilica.schema_version"] == "2"
     assert meta["quantilica.contract.version"] == "2"
@@ -302,31 +312,22 @@ def test_footer_records_schema_contract_and_converter(
     assert meta["quantilica.contract.sha256"] == contrato(dataset_id).sha256()
     assert "ibge-referencia-fetcher" in meta["quantilica.converter"]
     assert "quantilica.cast_nulls" not in meta
-    descriptor = json.loads(
-        (lake / SOURCE_ID / dataset_id / "_dataset.json").read_text()
-    )
-    assert descriptor["schema_version"] == 2
-    assert descriptor["contract_version"] == 2
-    assert descriptor["dataset_id"] == dataset_id
 
 
-def test_malhas_descriptor_is_typed_but_footer_has_no_contract(
+def test_malhas_footer_has_the_full_contract_and_the_reserved_columns(
     raw_dir: Path, tmp_path: Path
 ) -> None:
-    """Em malhas o contrato é aplicado pelo conversor, fora do motor (limitação).
-
-    As colunas reservadas ``geom_wkb`` e ``bbox_*`` não passam por um contrato com
-    ``colunas_extras = "erro"``; o descritor leva ``schema_version`` e o rodapé não
-    leva a identidade do contrato. Quando o motor aceitar reservadas junto de um
-    contrato, este teste passa a exigir o rodapé completo.
-    """
+    """O contrato vale em malhas como nos outros datasets; as reservadas passam."""
     lake = tmp_path / "lake"
     converter.convert(raw_dir, lake, datasets=["malhas"])
 
-    descriptor = json.loads((lake / SOURCE_ID / "malhas" / "_dataset.json").read_text())
-    assert descriptor["schema_version"] == 2
     for parquet in _parquets(lake, "malhas"):
-        assert "quantilica.contract.id" not in _meta(parquet)
+        schema = pq.read_schema(parquet)
+        assert schema.names[:2] == ["codigo_municipio_ibge", "geometria_geojson"]
+        assert schema.field("geom_wkb").type == pa.binary()
+        assert schema.field("bbox_minx").type == pa.float64()
+        meta = _meta(parquet)
+        assert meta["quantilica.contract.sha256"] == contrato("malhas").sha256()
 
 
 def test_malhas_contract_leaves_out_the_reserved_columns() -> None:
@@ -495,20 +496,25 @@ def test_second_run_skips_and_force_rewrites_typed(
         assert check_dataset(lake / SOURCE_ID / dataset) == []
 
 
-def test_changed_contract_version_reconverts_typed_datasets(
-    raw_dir: Path, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+@pytest.mark.parametrize(("dataset_id", "files"), [("estados", 1), ("malhas", 2)])
+def test_changed_contract_version_reconverts_without_force(
+    dataset_id: str,
+    files: int,
+    raw_dir: Path,
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     lake = tmp_path / "lake"
-    converter.convert(raw_dir, lake, datasets=["estados"])
-    contract = contrato("estados")
+    converter.convert(raw_dir, lake, datasets=[dataset_id])
+    contract = contrato(dataset_id)
     text = contract.to_toml().replace("contract_version = 2", "contract_version = 3")
     monkeypatch.setattr(
         "ibge_referencia_fetcher.lake.contrato",
         lambda dataset_id: DataContract.from_toml(text),
     )
 
-    res = converter.convert(raw_dir, lake, datasets=["estados"])
+    res = converter.convert(raw_dir, lake, datasets=[dataset_id])
 
-    assert (res.converted, res.skipped, res.errors) == (1, 0, [])
-    [parquet] = _parquets(lake, "estados")
-    assert _meta(parquet)["quantilica.contract.version"] == "3"
+    assert (res.converted, res.skipped, res.errors) == (files, 0, [])
+    for parquet in _parquets(lake, dataset_id):
+        assert _meta(parquet)["quantilica.contract.version"] == "3"
