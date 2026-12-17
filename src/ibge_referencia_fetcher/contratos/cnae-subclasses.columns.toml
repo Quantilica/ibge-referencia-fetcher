@@ -1,0 +1,102 @@
+# Contrato de colunas do dataset ibge-referencia/cnae-subclasses.
+#
+# A fonte é JSON aninhado (API de classificações da CONCLA): cada subclasse traz a
+# classe, que traz o grupo, a divisão e a seção. O conversor achata a hierarquia numa
+# linha por subclasse, e `nome_na_fonte` é o caminho da chave no JSON (`classe.grupo.id`).
+# As três listas de textos da fonte (observações e atividades) ficam como texto JSON,
+# porque o contrato de colunas ainda não tem tipo de lista; leia com json.loads ou com
+# json_decode do Polars.
+
+[dataset]
+id = "cnae-subclasses"
+contract_version = 2
+colunas_extras = "erro"
+
+[[coluna]]
+nome = "codigo_subclasse"
+nome_na_fonte = ["id"]
+tipo = "string"
+obrigatoria = true
+chave_cruzamento = true
+descricao = "Código da subclasse da CNAE, com sete dígitos, sem máscara (o código fiscal do estabelecimento, como 4929902). Chave da tabela."
+
+[[coluna]]
+nome = "descricao_subclasse"
+nome_na_fonte = ["descricao"]
+tipo = "string"
+obrigatoria = true
+descricao = "Denominação da subclasse, como a CONCLA publica (em maiúsculas)."
+
+[[coluna]]
+nome = "observacoes_subclasse_json"
+nome_na_fonte = ["observacoes"]
+tipo = "string"
+descricao = "Notas explicativas da subclasse (o que compreende e o que não compreende), como uma lista JSON de textos; lista vazia (`[]`) quando não há. Os textos podem ter quebras de linha."
+
+[[coluna]]
+nome = "atividades_subclasse_json"
+nome_na_fonte = ["atividades"]
+tipo = "string"
+descricao = "Atividades que a CONCLA associa à subclasse, como uma lista JSON de textos; lista vazia (`[]`) quando não há."
+
+[[coluna]]
+nome = "codigo_classe"
+nome_na_fonte = ["classe.id"]
+tipo = "string"
+obrigatoria = true
+chave_cruzamento = true
+descricao = "Código da classe da CNAE, com cinco dígitos, sem máscara."
+
+[[coluna]]
+nome = "descricao_classe"
+nome_na_fonte = ["classe.descricao"]
+tipo = "string"
+descricao = "Denominação da classe."
+
+[[coluna]]
+nome = "observacoes_classe_json"
+nome_na_fonte = ["classe.observacoes"]
+tipo = "string"
+descricao = "Notas explicativas da classe, como uma lista JSON de textos; lista vazia (`[]`) quando não há. Repetem-se em todas as subclasses da mesma classe."
+
+[[coluna]]
+nome = "codigo_grupo"
+nome_na_fonte = ["classe.grupo.id"]
+tipo = "string"
+obrigatoria = true
+chave_cruzamento = true
+descricao = "Código do grupo da CNAE, com três dígitos, sem máscara."
+
+[[coluna]]
+nome = "descricao_grupo"
+nome_na_fonte = ["classe.grupo.descricao"]
+tipo = "string"
+descricao = "Denominação do grupo."
+
+[[coluna]]
+nome = "codigo_divisao"
+nome_na_fonte = ["classe.grupo.divisao.id"]
+tipo = "string"
+obrigatoria = true
+chave_cruzamento = true
+descricao = "Código da divisão da CNAE, com dois dígitos, sem máscara."
+
+[[coluna]]
+nome = "descricao_divisao"
+nome_na_fonte = ["classe.grupo.divisao.descricao"]
+tipo = "string"
+descricao = "Denominação da divisão."
+
+[[coluna]]
+nome = "codigo_secao"
+nome_na_fonte = ["classe.grupo.divisao.secao.id"]
+tipo = "string"
+obrigatoria = true
+chave_cruzamento = true
+descricao = "Código da seção da CNAE, uma letra de A a U."
+
+[[coluna]]
+nome = "descricao_secao"
+nome_na_fonte = ["classe.grupo.divisao.secao.descricao"]
+tipo = "string"
+descricao = "Denominação da seção."

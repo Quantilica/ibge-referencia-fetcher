@@ -1,0 +1,76 @@
+# Contrato de colunas do dataset ibge-referencia/paises.
+#
+# A fonte é JSON (API de localidades, view=nivelado): uma linha por país ou território,
+# chaves com hífen. Os códigos M49 chegam como número, sem zeros à esquerda (4, e não
+# 004), e viram texto como vêm.
+
+[dataset]
+id = "paises"
+contract_version = 2
+colunas_extras = "erro"
+
+[[coluna]]
+nome = "codigo_pais"
+nome_na_fonte = ["pais-M49"]
+tipo = "string"
+obrigatoria = true
+chave_cruzamento = true
+descricao = "Código numérico do país na classificação M49 das Nações Unidas. Chave da tabela. A fonte não completa com zeros: 4, e não 004."
+
+[[coluna]]
+nome = "sigla_pais_iso_alfa_2"
+nome_na_fonte = ["pais-ISO-ALPHA-2"]
+tipo = "string"
+chave_cruzamento = true
+descricao = "Código ISO 3166-1 do país, com duas letras (alfa-2)."
+
+[[coluna]]
+nome = "sigla_pais_iso_alfa_3"
+nome_na_fonte = ["pais-ISO-ALPHA-3"]
+tipo = "string"
+obrigatoria = true
+chave_cruzamento = true
+descricao = "Código ISO 3166-1 do país, com três letras (alfa-3)."
+
+[[coluna]]
+nome = "nome_pais"
+nome_na_fonte = ["pais-nome"]
+tipo = "string"
+obrigatoria = true
+descricao = "Nome do país ou território em português."
+
+[[coluna]]
+nome = "codigo_regiao_intermediaria_m49"
+nome_na_fonte = ["regiao-intermediaria-M49"]
+tipo = "string"
+descricao = "Código M49 da região intermediária do país (por exemplo, América Central), quando há; nulo nos demais."
+
+[[coluna]]
+nome = "nome_regiao_intermediaria"
+nome_na_fonte = ["regiao-intermediaria-nome"]
+tipo = "string"
+descricao = "Nome da região intermediária M49; nulo onde o código é nulo."
+
+[[coluna]]
+nome = "codigo_sub_regiao_m49"
+nome_na_fonte = ["sub-regiao-M49"]
+tipo = "string"
+descricao = "Código M49 da sub-região do país."
+
+[[coluna]]
+nome = "nome_sub_regiao"
+nome_na_fonte = ["sub-regiao-nome"]
+tipo = "string"
+descricao = "Nome da sub-região M49 (por exemplo, América do Sul)."
+
+[[coluna]]
+nome = "codigo_regiao_m49"
+nome_na_fonte = ["regiao-M49"]
+tipo = "string"
+descricao = "Código M49 da região do país, no nível de continente."
+
+[[coluna]]
+nome = "nome_regiao"
+nome_na_fonte = ["regiao-nome"]
+tipo = "string"
+descricao = "Nome da região M49 do país: África, América, Ásia, Europa ou Oceania."

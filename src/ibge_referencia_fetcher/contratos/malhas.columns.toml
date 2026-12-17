@@ -1,0 +1,27 @@
+# Contrato de colunas do dataset ibge-referencia/malhas.
+#
+# A fonte é GeoJSON (API de malhas, malha municipal por UF, qualidade mínima): uma
+# feição por município. O contrato descreve só as colunas de dados. A geometria em WKB
+# e o envelope (`geom_wkb`, `bbox_minx`, `bbox_miny`, `bbox_maxx`, `bbox_maxy`) são
+# colunas reservadas do motor (norma do lake, 9.3) e não entram no contrato; a UF é a
+# chave de partição (`uf=`) e também não é gravada no Parquet.
+
+[dataset]
+id = "malhas"
+contract_version = 2
+colunas_extras = "erro"
+
+[[coluna]]
+nome = "codigo_municipio_ibge"
+nome_na_fonte = ["codarea"]
+tipo = "string"
+obrigatoria = true
+chave_cruzamento = true
+descricao = "Código IBGE do município da feição, com sete dígitos; junta com o dataset de municípios."
+
+[[coluna]]
+nome = "geometria_geojson"
+nome_na_fonte = ["geometry"]
+tipo = "string"
+obrigatoria = true
+descricao = "Geometria do município (Polygon ou MultiPolygon) como GeoJSON em texto, sem espaços, em graus decimais (SIRGAS 2000, longitude e latitude), qualidade mínima da API. É a geometria da fonte; a mesma geometria em WKB está em `geom_wkb`."

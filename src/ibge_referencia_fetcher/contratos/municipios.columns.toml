@@ -1,0 +1,125 @@
+# Contrato de colunas do dataset ibge-referencia/municipios.
+#
+# A fonte é JSON (API de localidades, view=nivelado): uma linha por município, chaves
+# com hífen. Os códigos chegam como número e viram texto sem alteração (nenhum começa
+# por zero). A coluna de 6 dígitos não existe na fonte: o conversor a deriva e ela entra
+# no quadro já com o nome do contrato.
+
+[dataset]
+id = "municipios"
+contract_version = 2
+colunas_extras = "erro"
+
+[[coluna]]
+nome = "codigo_municipio_ibge"
+nome_na_fonte = ["municipio-id"]
+tipo = "string"
+obrigatoria = true
+chave_cruzamento = true
+descricao = "Código IBGE do município, com sete dígitos (os seis do IBGE mais o dígito verificador). Chave da tabela e a de junção com as demais bases do IBGE."
+
+[[coluna]]
+nome = "codigo_municipio_ibge_6_digitos"
+tipo = "string"
+obrigatoria = true
+chave_cruzamento = true
+descricao = "Código do município com seis dígitos: os seis primeiros do código de sete, sem o dígito verificador. É o que SIOPE, DATASUS e outras fontes usam. Acrescentada pelo conversor; a fonte não a publica."
+
+[[coluna]]
+nome = "nome_municipio"
+nome_na_fonte = ["municipio-nome"]
+tipo = "string"
+obrigatoria = true
+descricao = "Nome do município, como a fonte publica."
+
+[[coluna]]
+nome = "codigo_microrregiao"
+nome_na_fonte = ["microrregiao-id"]
+tipo = "string"
+descricao = "Código da microrregião geográfica, divisão anterior a 2017 que a API mantém, com cinco dígitos. Nulo no município criado depois dela."
+
+[[coluna]]
+nome = "nome_microrregiao"
+nome_na_fonte = ["microrregiao-nome"]
+tipo = "string"
+descricao = "Nome da microrregião geográfica. Nulo onde o código é nulo."
+
+[[coluna]]
+nome = "codigo_mesorregiao"
+nome_na_fonte = ["mesorregiao-id"]
+tipo = "string"
+descricao = "Código da mesorregião geográfica, divisão anterior a 2017, com quatro dígitos. Nulo onde a microrregião é nula."
+
+[[coluna]]
+nome = "nome_mesorregiao"
+nome_na_fonte = ["mesorregiao-nome"]
+tipo = "string"
+descricao = "Nome da mesorregião geográfica. Nulo onde o código é nulo."
+
+[[coluna]]
+nome = "codigo_regiao_imediata"
+nome_na_fonte = ["regiao-imediata-id"]
+tipo = "string"
+obrigatoria = true
+chave_cruzamento = true
+descricao = "Código da região geográfica imediata (divisão regional de 2017) do município, com seis dígitos; liga com o código da região intermediária."
+
+[[coluna]]
+nome = "nome_regiao_imediata"
+nome_na_fonte = ["regiao-imediata-nome"]
+tipo = "string"
+descricao = "Nome da região geográfica imediata."
+
+[[coluna]]
+nome = "codigo_regiao_intermediaria"
+nome_na_fonte = ["regiao-intermediaria-id"]
+tipo = "string"
+obrigatoria = true
+chave_cruzamento = true
+descricao = "Código da região geográfica intermediária que contém a região imediata, com quatro dígitos."
+
+[[coluna]]
+nome = "nome_regiao_intermediaria"
+nome_na_fonte = ["regiao-intermediaria-nome"]
+tipo = "string"
+descricao = "Nome da região geográfica intermediária."
+
+[[coluna]]
+nome = "codigo_uf"
+nome_na_fonte = ["UF-id"]
+tipo = "string"
+obrigatoria = true
+chave_cruzamento = true
+descricao = "Código IBGE da Unidade da Federação, com dois dígitos (11 a 53); são os dois primeiros dígitos do código do município."
+
+[[coluna]]
+nome = "sigla_uf"
+nome_na_fonte = ["UF-sigla"]
+tipo = "string"
+obrigatoria = true
+chave_cruzamento = true
+descricao = "Sigla da Unidade da Federação, com duas letras maiúsculas."
+
+[[coluna]]
+nome = "nome_uf"
+nome_na_fonte = ["UF-nome"]
+tipo = "string"
+descricao = "Nome da Unidade da Federação."
+
+[[coluna]]
+nome = "codigo_regiao"
+nome_na_fonte = ["regiao-id"]
+tipo = "string"
+descricao = "Código da Grande Região do país, de 1 a 5."
+
+[[coluna]]
+nome = "sigla_regiao"
+nome_na_fonte = ["regiao-sigla"]
+tipo = "string"
+descricao = "Sigla da Grande Região: N, NE, SE, S ou CO."
+
+[[coluna]]
+nome = "nome_regiao"
+nome_na_fonte = ["regiao-nome"]
+tipo = "string"
+descricao = "Nome da Grande Região: Norte, Nordeste, Sudeste, Sul ou Centro-Oeste."

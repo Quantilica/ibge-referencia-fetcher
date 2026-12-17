@@ -7,10 +7,17 @@ Seis datasets, todos lidos de JSON da API de dados abertos do IBGE:
 - ``cnae-subclasses``: as subclasses da CNAE, com a hierarquia até a seção;
 - ``malhas``: a malha municipal de cada UF (GeoJSON), partição ``uf``.
 
-Fidelidade à fonte: nenhuma chave do JSON é descartada. Os nomes viram
-``snake_case`` ASCII (``UF-sigla`` -> ``uf_sigla``) e os códigos inteiros viram
-texto (norma do lake, 9.2). As únicas colunas que a fonte não traz são as
-derivadas, declaradas em :data:`DERIVED_COLUMNS`.
+O Parquet é tipado (``quantilica.schema_version`` 2). Cada dataset tem um contrato
+de colunas, empacotado em ``contratos/<dataset>.columns.toml`` e lido por
+:func:`contrato`: ele dá o nome da coluna no lake, casa com a chave do JSON
+(``nome_na_fonte``, ``UF-sigla`` -> ``sigla_uf``) e diz como ler cada valor. Os
+códigos que a fonte envia como número (``municipio-id``) viram texto, sem zeros
+acrescentados. Uma chave do JSON que o contrato não declara faz a conversão do
+arquivo falhar; nenhuma é descartada em silêncio. As únicas colunas que a fonte não
+traz são as derivadas, declaradas em :data:`DERIVED_COLUMNS`.
+
+``malhas`` leva também as colunas reservadas do motor (``geom_wkb``, ``bbox_*``), que
+ficam fora do contrato: ver :func:`malha_conformada`.
 """
 
 from __future__ import annotations
@@ -18,14 +25,20 @@ from __future__ import annotations
 import json
 import logging
 import re
+from functools import cache
+from importlib import resources
 from pathlib import Path
 from typing import Any, cast
 
 try:
     import polars as pl
     from quantilica.analytics.geo import extract_wkb_and_bbox
-    from quantilica.analytics.lake import ConvertResult, LakeWriter
+    from quantilica.analytics.lake import ConvertResult, LakeError, LakeWriter
+    from quantilica.analytics.lake_nomes import RESERVADOS
+    from quantilica.analytics.lake_tipos import TiposError, conform_polars
+    from quantilica.analytics.schema import DataContract
     from quantilica.core.lake import (
+        SCHEMA_VERSION,
         DatasetDescriptor,
         Planned,
         file_key,
@@ -56,73 +69,86 @@ DATASETS = [
 ]
 
 DERIVED_COLUMNS: dict[str, tuple[str, ...]] = {
-    "municipios": ("municipio_id_6",),
-    "malhas": (
-        "geometry",
-        "geom_wkb",
-        "bbox_minx",
-        "bbox_miny",
-        "bbox_maxx",
-        "bbox_maxy",
-    ),
+    "municipios": ("codigo_municipio_ibge_6_digitos",),
+    "malhas": ("geom_wkb", "bbox_minx", "bbox_miny", "bbox_maxx", "bbox_maxy"),
 }
-"""Colunas que o conversor acrescenta, por dataset (o resto vem da fonte)."""
+"""Colunas que o conversor acrescenta, por dataset (o resto vem da fonte).
+
+Em ``malhas`` são as colunas reservadas do motor (norma do lake, 9.3); a geometria
+em texto GeoJSON (``geometria_geojson``) é a própria geometria da fonte e está no
+contrato.
+"""
 
 MANIFEST_SUFFIX = ".manifest.json"
 _MALHA_FILE = re.compile(r"^malhas_([a-z]{2})$")
 _CODE_7 = re.compile(r"^\d{7}$")
 
+CONTRACTS_PACKAGE = "ibge_referencia_fetcher"
+CONTRACTS_DIR = "contratos"
+CONTRACT_SUFFIX = ".columns.toml"
 
-def column_name(source_key: str) -> str:
-    """Nome da coluna no lake para uma chave do JSON (``UF-sigla`` -> ``uf_sigla``)."""
-    return re.sub(r"[^a-z0-9]+", "_", source_key.lower()).strip("_")
+CODIGO_MUNICIPIO_6 = "codigo_municipio_ibge_6_digitos"
 
 
-def _codes_as_text(frame: pl.DataFrame) -> pl.DataFrame:
-    """Inteiros (códigos) e colunas só de nulos viram texto; o resto fica."""
-    casts = [
-        pl.col(name).cast(pl.Utf8)
-        for name, dtype in frame.schema.items()
-        if dtype == pl.Null or dtype.is_integer()
-    ]
-    return frame.with_columns(casts) if casts else frame
+@cache
+def contrato(dataset_id: str) -> DataContract:
+    """Contrato de colunas empacotado de ``dataset_id`` (em cache).
+
+    O contrato é ``contratos/<dataset_id>.columns.toml`` dentro do pacote, lido por
+    :mod:`importlib.resources` para funcionar também a partir de um wheel.
+
+    Raises:
+        FileNotFoundError: O dataset não tem contrato empacotado.
+        ContratoInvalido: O contrato quebra as regras de um contrato tipado.
+    """
+    resource = (
+        resources.files(CONTRACTS_PACKAGE)
+        / CONTRACTS_DIR
+        / f"{dataset_id}{CONTRACT_SUFFIX}"
+    )
+    if not resource.is_file():
+        raise FileNotFoundError(
+            f"sem contrato de colunas empacotado para {dataset_id!r}"
+        )
+    return DataContract.from_toml(resource.read_text(encoding="utf-8"))
 
 
 def localidades_frame(dataset: str, rows: list[dict[str, Any]]) -> pl.DataFrame:
-    """DataFrame de um dataset de localidades (visão nivelada).
+    """DataFrame de um dataset de localidades (visão nivelada), com as chaves do JSON.
 
-    Em ``municipios`` entra ``municipio_id_6``, o código de 6 dígitos (o de 7
-    sem o dígito verificador), que a fonte não publica, logo depois de
-    ``municipio_id``.
+    Os nomes são os da fonte (``UF-sigla``) e os códigos ficam como números: quem os
+    renomeia e converte em texto é o contrato (:func:`contrato`). Em ``municipios``
+    entra ``codigo_municipio_ibge_6_digitos``, o código de 6 dígitos (o de 7 sem o
+    dígito verificador), que a fonte não publica, logo depois de ``municipio-id``.
     """
     frame = pl.DataFrame(rows, infer_schema_length=None)
-    frame = frame.rename({name: column_name(name) for name in frame.columns})
-    frame = _codes_as_text(frame)
     if dataset == "municipios":
-        bad = [
-            code
-            for code in frame["municipio_id"].to_list()
-            if not _CODE_7.match(str(code))
-        ]
+        codes = frame["municipio-id"].cast(pl.Utf8)
+        bad = [code for code in codes.to_list() if not _CODE_7.match(str(code))]
         if bad:
-            raise ValueError(f"municipio_id fora do formato de 7 dígitos: {bad[:3]}")
-        frame = frame.with_columns(
-            pl.col("municipio_id").str.slice(0, 6).alias("municipio_id_6")
-        )
+            raise ValueError(f"municipio-id fora do formato de 7 dígitos: {bad[:3]}")
+        frame = frame.with_columns(codes.str.slice(0, 6).alias(CODIGO_MUNICIPIO_6))
         order = list(frame.columns)
-        order.remove("municipio_id_6")
-        order.insert(order.index("municipio_id") + 1, "municipio_id_6")
+        order.remove(CODIGO_MUNICIPIO_6)
+        order.insert(order.index("municipio-id") + 1, CODIGO_MUNICIPIO_6)
         frame = frame.select(order)
     return frame
+
+
+def _json_list(value: Any) -> str:
+    """Lista de textos da fonte como texto JSON (``[]`` se ausente ou nula)."""
+    return json.dumps(value or [], ensure_ascii=False, separators=(",", ":"))
 
 
 def cnae_frame(rows: list[dict[str, Any]]) -> pl.DataFrame:
     """Subclasses da CNAE com a hierarquia achatada em colunas.
 
-    ``classe.grupo.divisao.secao`` vira ``classe_*``, ``grupo_*``, ``divisao_*``
-    e ``secao_*``; as duas listas de observações e a de atividades ficam listas.
+    ``classe.grupo.divisao.secao`` vira colunas cujo nome é o caminho da chave no JSON
+    (``classe.grupo.id``, ``classe.grupo.divisao.secao.descricao``). As duas listas de
+    observações e a de atividades vão como texto JSON, porque o contrato de colunas
+    ainda não tem tipo de lista.
     """
-    flat: list[dict[str, Any]] = []
+    flat: list[dict[str, str]] = []
     for row in rows:
         classe = row["classe"]
         grupo = classe["grupo"]
@@ -132,24 +158,20 @@ def cnae_frame(rows: list[dict[str, Any]]) -> pl.DataFrame:
             {
                 "id": row["id"],
                 "descricao": row["descricao"],
-                "observacoes": row.get("observacoes") or [],
-                "atividades": row.get("atividades") or [],
-                "classe_id": classe["id"],
-                "classe_descricao": classe["descricao"],
-                "classe_observacoes": classe.get("observacoes") or [],
-                "grupo_id": grupo["id"],
-                "grupo_descricao": grupo["descricao"],
-                "divisao_id": divisao["id"],
-                "divisao_descricao": divisao["descricao"],
-                "secao_id": secao["id"],
-                "secao_descricao": secao["descricao"],
+                "observacoes": _json_list(row.get("observacoes")),
+                "atividades": _json_list(row.get("atividades")),
+                "classe.id": classe["id"],
+                "classe.descricao": classe["descricao"],
+                "classe.observacoes": _json_list(classe.get("observacoes")),
+                "classe.grupo.id": grupo["id"],
+                "classe.grupo.descricao": grupo["descricao"],
+                "classe.grupo.divisao.id": divisao["id"],
+                "classe.grupo.divisao.descricao": divisao["descricao"],
+                "classe.grupo.divisao.secao.id": secao["id"],
+                "classe.grupo.divisao.secao.descricao": secao["descricao"],
             }
         )
-    lists = {"observacoes", "atividades", "classe_observacoes"}
-    schema: dict[str, Any] = {
-        name: pl.List(pl.Utf8) if name in lists else pl.Utf8 for name in flat[0]
-    }
-    return pl.DataFrame(flat, schema=schema)
+    return pl.DataFrame(flat, schema=dict.fromkeys(flat[0], pl.Utf8))
 
 
 def malha_frame(payload: dict[str, Any]) -> pl.DataFrame:
@@ -165,6 +187,26 @@ def malha_frame(payload: dict[str, Any]) -> pl.DataFrame:
         for f in features
     ]
     return frame.insert_column(1, pl.Series("geometry", geometry, dtype=pl.Utf8))
+
+
+def malha_conformada(frame: pl.DataFrame) -> pl.DataFrame:
+    """Aplica o contrato de ``malhas`` às colunas de dados e mantém as reservadas.
+
+    ``geom_wkb`` e ``bbox_*`` são colunas reservadas do motor: não entram no contrato
+    e o motor de escrita, com contrato, rejeitaria (``colunas_extras = "erro"``) e
+    descartaria colunas que o contrato não declara. Por isso o conversor conforma só
+    as colunas de dados (renomeia, converte e confere a taxa de falhas, como o motor) e
+    acrescenta as reservadas depois, já no tipo certo.
+
+    Raises:
+        LakeError: Uma coluna de dados não conforma ao contrato.
+    """
+    reserved = [name for name in frame.columns if name in RESERVADOS]
+    try:
+        conformed = conform_polars(frame.drop(reserved), contrato("malhas"))
+    except TiposError as exc:
+        raise LakeError(str(exc)) from exc
+    return cast("pl.DataFrame", conformed.data).hstack(frame.select(reserved))
 
 
 def uf_of_malha(path: Path) -> str | None:
@@ -200,16 +242,29 @@ def _writer(lake_dir: Path, dataset: str, *, force: bool) -> LakeWriter:
             alias=dataset.replace("-", "_"),
             partition_keys=keys,
             partition_types=partition_types_for(keys),
+            schema_version=SCHEMA_VERSION,
         ),
         force=force,
     )
 
 
+def _one_line(exc: BaseException, limit: int = 600) -> str:
+    """A mensagem do erro numa linha, para que uma falha de conversão mostre a coluna.
+
+    A mensagem do motor para um cast que falhou lista as colunas nas linhas depois da
+    primeira; guardar só a primeira esconderia qual coluna quebrou.
+    """
+    parts = [line.strip() for line in str(exc).splitlines() if line.strip()]
+    text = " ".join(parts) if parts else repr(exc)
+    return text if len(text) <= limit else text[: limit - 1] + "…"
+
+
 def _build_frame(dataset: str, path: Path, uf: str | None) -> pl.DataFrame:
+    """O quadro do bruto, com as chaves da fonte; o contrato dá nomes e tipos."""
     payload = load_json(path)
     validate_payload(dataset, payload, uf=uf)
     if dataset == "malhas":
-        return malha_frame(payload)
+        return malha_conformada(malha_frame(payload))
     if dataset == "cnae-subclasses":
         return cnae_frame(payload)
     return localidades_frame(dataset, payload)
@@ -271,7 +326,10 @@ class IbgeReferenciaLakeConverter:
                         continue
                     partitions = {"uf": uf}
                 try:
-                    if writer.is_current(path, partitions=partitions):
+                    # Em malhas as colunas reservadas ficam fora do contrato (ver
+                    # malha_conformada): o motor escreve o quadro já tipado, sem contrato.
+                    contract = None if dataset == "malhas" else contrato(dataset)
+                    if writer.is_current(path, partitions=partitions, contract=contract):
                         result.skipped += 1
                         continue
                     frame = _build_frame(dataset, path, uf)
@@ -279,12 +337,11 @@ class IbgeReferenciaLakeConverter:
                         frame,
                         path,
                         partitions=partitions,
+                        contract=contract,
                         converter=f"ibge-referencia-fetcher {__version__}",
                     )
                 except Exception as exc:  # noqa: BLE001 - um arquivo não derruba os demais
-                    message = str(exc).strip()
-                    first_line = message.splitlines()[0] if message else repr(exc)
-                    result.errors.append(f"{path.name}: {first_line}")
+                    result.errors.append(f"{path.name}: {_one_line(exc)}")
                     continue
                 if written.status == "skipped":
                     result.skipped += 1

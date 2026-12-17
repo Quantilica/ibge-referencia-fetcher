@@ -1,0 +1,51 @@
+# Contrato de colunas do dataset ibge-referencia/estados.
+#
+# A fonte é JSON (API de localidades, view=nivelado): uma linha por Unidade da
+# Federação, chaves com hífen. Os códigos chegam como número e viram texto.
+
+[dataset]
+id = "estados"
+contract_version = 2
+colunas_extras = "erro"
+
+[[coluna]]
+nome = "codigo_uf"
+nome_na_fonte = ["UF-id"]
+tipo = "string"
+obrigatoria = true
+chave_cruzamento = true
+descricao = "Código IBGE da Unidade da Federação, com dois dígitos (11 a 53). Chave da tabela."
+
+[[coluna]]
+nome = "sigla_uf"
+nome_na_fonte = ["UF-sigla"]
+tipo = "string"
+obrigatoria = true
+chave_cruzamento = true
+descricao = "Sigla da Unidade da Federação, com duas letras maiúsculas."
+
+[[coluna]]
+nome = "nome_uf"
+nome_na_fonte = ["UF-nome"]
+tipo = "string"
+obrigatoria = true
+descricao = "Nome da Unidade da Federação."
+
+[[coluna]]
+nome = "codigo_regiao"
+nome_na_fonte = ["regiao-id"]
+tipo = "string"
+obrigatoria = true
+descricao = "Código da Grande Região do país, de 1 a 5."
+
+[[coluna]]
+nome = "sigla_regiao"
+nome_na_fonte = ["regiao-sigla"]
+tipo = "string"
+descricao = "Sigla da Grande Região: N, NE, SE, S ou CO."
+
+[[coluna]]
+nome = "nome_regiao"
+nome_na_fonte = ["regiao-nome"]
+tipo = "string"
+descricao = "Nome da Grande Região: Norte, Nordeste, Sudeste, Sul ou Centro-Oeste."
