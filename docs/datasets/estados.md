@@ -12,7 +12,7 @@ dataset:
   unidade: "uma Unidade da Federação"
   granularidade: {espacial: "UF", temporal: "fotografia da base vigente na data da coleta"}
   formato_bruto: "JSON em UTF-8 (lista de objetos, `view=nivelado`: uma linha por localidade, chaves com hífen)"
-  lake: {estado: convertido, particoes: [], chave: [uf_id], colunas: 6}
+  lake: {estado: convertido, particoes: [], chave: [codigo_uf], colunas: 6}
   dados_pessoais: nenhum
   eras: []
   revisado_em: 2026-12-09
@@ -42,7 +42,7 @@ As 27 Unidades da Federação (26 estados e o Distrito Federal) com o código de
 | Formato bruto | JSON em UTF-8 (lista de objetos, `view=nivelado`: uma linha por localidade, chaves com hífen) |
 | Estado no lake | convertido |
 | Partições | — |
-| Chave | `uf_id` |
+| Chave | `codigo_uf` |
 | Colunas | 6 |
 | Unidades de medida | — |
 | Dados pessoais | nenhum |
@@ -65,21 +65,23 @@ As 27 Unidades da Federação (26 estados e o Distrito Federal) com o código de
 
 ## Variáveis
 
-Descrições conferidas contra a resposta de 2026-12-09. Os códigos, que a fonte envia como número, viram texto no lake.
+Descrições conferidas contra a resposta de 2026-12-09. As colunas do lake têm nomes descritivos em português, definidos no contrato de colunas do fetcher; a coluna `Na fonte` traz a chave do JSON. Os códigos, que a fonte envia como número, viram texto.
 
 | Coluna no lake | Na fonte | Tipo | Descrição | Unidade / códigos | Período |
 |---|---|---|---|---|---|
-| `uf_id` | `UF-id` | texto | Código da Unidade da Federação (2 dígitos). Chave da tabela. | 11 a 53; texto | todo |
-| `uf_sigla` | `UF-sigla` | texto | Sigla da UF. | 27 siglas | todo |
-| `uf_nome` | `UF-nome` | texto | Nome da UF. | texto | todo |
-| `regiao_id` | `regiao-id` | texto | Código da Grande Região. | 1 a 5; texto | todo |
-| `regiao_sigla` | `regiao-sigla` | texto | Sigla da Grande Região. | N, NE, SE, S, CO | todo |
-| `regiao_nome` | `regiao-nome` | texto | Nome da Grande Região. | Norte, Nordeste, Sudeste, Sul, Centro-Oeste | todo |
+| `codigo_uf` | `UF-id` | texto | Código IBGE da Unidade da Federação, com dois dígitos (11 a 53). Chave da tabela. | — | — |
+| `sigla_uf` | `UF-sigla` | texto | Sigla da Unidade da Federação, com duas letras maiúsculas. | — | — |
+| `nome_uf` | `UF-nome` | texto | Nome da Unidade da Federação. | — | — |
+| `codigo_regiao` | `regiao-id` | texto | Código da Grande Região do país, de 1 a 5. | — | — |
+| `sigla_regiao` | `regiao-sigla` | texto | Sigla da Grande Região: N, NE, SE, S ou CO. | — | — |
+| `nome_regiao` | `regiao-nome` | texto | Nome da Grande Região: Norte, Nordeste, Sudeste, Sul ou Centro-Oeste. | — | — |
 
 ## No lake
 
 - Dataset `ibge-referencia/estados`, sem partição: um Parquet (`estados.parquet`) com a versão vigente do bruto.
-- Nenhuma chave do JSON é descartada; os nomes viram `snake_case` ASCII e os códigos inteiros viram texto. Não há coluna derivada.
+- Nenhuma chave do JSON é descartada. Não há coluna derivada.
+- O Parquet é tipado (`quantilica.schema_version` 2): os nomes e os tipos das colunas vêm do contrato de colunas do fetcher (`contratos/<dataset>.columns.toml`), que também guarda a chave do JSON de cada coluna. Os códigos que a fonte envia como número viram texto, sem zeros acrescentados. Uma chave nova no JSON que o contrato não declara faz a conversão do arquivo falhar, com o nome da chave na mensagem.
+- Nomes das colunas na versão anterior do lake (as da fonte em `snake_case` ASCII, como `uf_sigla`), para quem tem consumidor a migrar: `uf_id` → `codigo_uf`; `uf_sigla` → `sigla_uf`; `uf_nome` → `nome_uf`; `regiao_id` → `codigo_regiao`; `regiao_sigla` → `sigla_regiao`; `regiao_nome` → `nome_regiao`. A mudança de nomes e tipos exige reconstruir o lake da fonte a partir do bruto; `convert --force` por cima de um lake antigo misturaria colunas antigas e novas.
 
 ## Cuidados de uso
 
@@ -95,7 +97,7 @@ UFs de cada Grande Região.
 import duckdb
 
 duckdb.sql("""
-    SELECT regiao_nome, list(uf_sigla ORDER BY uf_sigla) AS ufs
+    SELECT nome_regiao, list(sigla_uf ORDER BY sigla_uf) AS ufs
     FROM read_parquet('lake/ibge-referencia/estados/*.parquet')
     GROUP BY 1
     ORDER BY 1

@@ -1,85 +1,85 @@
 {
   "fonte": "ibge-referencia",
   "dataset": "cnae-subclasses",
-  "gerado_em": "2026-12-09T08:00:03+00:00",
+  "gerado_em": "2026-12-17T11:37:23+00:00",
   "particoes": [],
   "colunas": [
     {
-      "nome": "id",
+      "nome": "codigo_subclasse",
       "tipos": [
-        "large_string"
+        "string"
       ]
     },
     {
-      "nome": "descricao",
+      "nome": "descricao_subclasse",
       "tipos": [
-        "large_string"
+        "string"
       ]
     },
     {
-      "nome": "observacoes",
+      "nome": "observacoes_subclasse_json",
       "tipos": [
-        "large_list<element: large_string>"
+        "string"
       ]
     },
     {
-      "nome": "atividades",
+      "nome": "atividades_subclasse_json",
       "tipos": [
-        "large_list<element: large_string>"
+        "string"
       ]
     },
     {
-      "nome": "classe_id",
+      "nome": "codigo_classe",
       "tipos": [
-        "large_string"
+        "string"
       ]
     },
     {
-      "nome": "classe_descricao",
+      "nome": "descricao_classe",
       "tipos": [
-        "large_string"
+        "string"
       ]
     },
     {
-      "nome": "classe_observacoes",
+      "nome": "observacoes_classe_json",
       "tipos": [
-        "large_list<element: large_string>"
+        "string"
       ]
     },
     {
-      "nome": "grupo_id",
+      "nome": "codigo_grupo",
       "tipos": [
-        "large_string"
+        "string"
       ]
     },
     {
-      "nome": "grupo_descricao",
+      "nome": "descricao_grupo",
       "tipos": [
-        "large_string"
+        "string"
       ]
     },
     {
-      "nome": "divisao_id",
+      "nome": "codigo_divisao",
       "tipos": [
-        "large_string"
+        "string"
       ]
     },
     {
-      "nome": "divisao_descricao",
+      "nome": "descricao_divisao",
       "tipos": [
-        "large_string"
+        "string"
       ]
     },
     {
-      "nome": "secao_id",
+      "nome": "codigo_secao",
       "tipos": [
-        "large_string"
+        "string"
       ]
     },
     {
-      "nome": "secao_descricao",
+      "nome": "descricao_secao",
       "tipos": [
-        "large_string"
+        "string"
       ]
     }
   ],

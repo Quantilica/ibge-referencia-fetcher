@@ -1,115 +1,115 @@
 {
   "fonte": "ibge-referencia",
   "dataset": "distritos",
-  "gerado_em": "2026-12-09T08:00:03+00:00",
+  "gerado_em": "2026-12-17T11:37:23+00:00",
   "particoes": [],
   "colunas": [
     {
-      "nome": "distrito_id",
+      "nome": "codigo_distrito",
       "tipos": [
-        "large_string"
+        "string"
       ]
     },
     {
-      "nome": "distrito_nome",
+      "nome": "nome_distrito",
       "tipos": [
-        "large_string"
+        "string"
       ]
     },
     {
-      "nome": "municipio_id",
+      "nome": "codigo_municipio_ibge",
       "tipos": [
-        "large_string"
+        "string"
       ]
     },
     {
-      "nome": "municipio_nome",
+      "nome": "nome_municipio",
       "tipos": [
-        "large_string"
+        "string"
       ]
     },
     {
-      "nome": "microrregiao_id",
+      "nome": "codigo_microrregiao",
       "tipos": [
-        "large_string"
+        "string"
       ]
     },
     {
-      "nome": "microrregiao_nome",
+      "nome": "nome_microrregiao",
       "tipos": [
-        "large_string"
+        "string"
       ]
     },
     {
-      "nome": "mesorregiao_id",
+      "nome": "codigo_mesorregiao",
       "tipos": [
-        "large_string"
+        "string"
       ]
     },
     {
-      "nome": "mesorregiao_nome",
+      "nome": "nome_mesorregiao",
       "tipos": [
-        "large_string"
+        "string"
       ]
     },
     {
-      "nome": "regiao_imediata_id",
+      "nome": "codigo_regiao_imediata",
       "tipos": [
-        "large_string"
+        "string"
       ]
     },
     {
-      "nome": "regiao_imediata_nome",
+      "nome": "nome_regiao_imediata",
       "tipos": [
-        "large_string"
+        "string"
       ]
     },
     {
-      "nome": "regiao_intermediaria_id",
+      "nome": "codigo_regiao_intermediaria",
       "tipos": [
-        "large_string"
+        "string"
       ]
     },
     {
-      "nome": "regiao_intermediaria_nome",
+      "nome": "nome_regiao_intermediaria",
       "tipos": [
-        "large_string"
+        "string"
       ]
     },
     {
-      "nome": "uf_id",
+      "nome": "codigo_uf",
       "tipos": [
-        "large_string"
+        "string"
       ]
     },
     {
-      "nome": "uf_sigla",
+      "nome": "sigla_uf",
       "tipos": [
-        "large_string"
+        "string"
       ]
     },
     {
-      "nome": "uf_nome",
+      "nome": "nome_uf",
       "tipos": [
-        "large_string"
+        "string"
       ]
     },
     {
-      "nome": "regiao_id",
+      "nome": "codigo_regiao",
       "tipos": [
-        "large_string"
+        "string"
       ]
     },
     {
-      "nome": "regiao_sigla",
+      "nome": "sigla_regiao",
       "tipos": [
-        "large_string"
+        "string"
       ]
     },
     {
-      "nome": "regiao_nome",
+      "nome": "nome_regiao",
       "tipos": [
-        "large_string"
+        "string"
       ]
     }
   ],

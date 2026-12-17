@@ -13,7 +13,7 @@ Todos os dados vêm de `servicodados.ibge.gov.br`: a API de localidades (v1), a 
 | `estados` | As 27 Unidades da Federação com Grande Região | 27 | [estados](datasets/estados.md) |
 | `paises` | Países e territórios com código M49, ISO de 2 e 3 letras e a hierarquia M49 | 193 | [paises](datasets/paises.md) |
 | `cnae-subclasses` | Subclasses da CNAE com a hierarquia até a seção | 1.332 | [cnae-subclasses](datasets/cnae-subclasses.md) |
-| `malhas` | Contorno de cada município (GeoJSON, qualidade mínima), uma malha por UF | 39 em três UFs conferidas (AC, AP, DF) | [malhas](datasets/malhas.md) |
+| `malhas` | Contorno de cada município (GeoJSON, qualidade mínima), uma malha por UF | 5.570 nas 27 UFs (conferido em 2026-12-17) | [malhas](datasets/malhas.md) |
 
 ## Como a fonte publica
 
@@ -23,9 +23,10 @@ Todos os dados vêm de `servicodados.ibge.gov.br`: a API de localidades (v1), a 
 
 ## Convenções que valem para todos os datasets
 
-- **Códigos são texto.** A API envia os códigos como número; o lake os grava como texto (`municipio_id` `1100015`), para preservar o formato.
-- **Nomes de coluna em `snake_case`.** `UF-sigla` na fonte vira `uf_sigla` no lake; fora isso, nenhuma chave é descartada nem alterada.
-- **Colunas acrescentadas**, e só estas: `municipio_id_6` em `municipios` e, em `malhas`, a geometria em texto, o WKB e o envelope.
+- **Códigos são texto.** A API envia os códigos como número; o lake os grava como texto (`codigo_municipio_ibge` `1100015`), para preservar o formato.
+- **Nomes de coluna descritivos, em português.** `UF-sigla` na fonte vira `sigla_uf` no lake, `municipio-id` vira `codigo_municipio_ibge`; o dicionário de cada coluna (chave na fonte, tipo, descrição) está na tabela Variáveis de cada página e deriva do contrato de colunas do fetcher. Nenhuma chave da fonte é descartada.
+- **Parquet tipado.** Todas as colunas de dados são texto; as listas da CNAE (notas e atividades) vão como texto JSON. Em `malhas` entram também `geom_wkb` (binário) e `bbox_*` (`float64`), fora do contrato.
+- **Colunas acrescentadas**, e só estas: `codigo_municipio_ibge_6_digitos` em `municipios` e, em `malhas`, o WKB e o envelope.
 - **Dados pessoais:** nenhum.
 
 ## Relação com outras fontes

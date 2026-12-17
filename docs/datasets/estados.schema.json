@@ -1,43 +1,43 @@
 {
   "fonte": "ibge-referencia",
   "dataset": "estados",
-  "gerado_em": "2026-12-09T08:00:03+00:00",
+  "gerado_em": "2026-12-17T11:37:23+00:00",
   "particoes": [],
   "colunas": [
     {
-      "nome": "uf_id",
+      "nome": "codigo_uf",
       "tipos": [
-        "large_string"
+        "string"
       ]
     },
     {
-      "nome": "uf_sigla",
+      "nome": "sigla_uf",
       "tipos": [
-        "large_string"
+        "string"
       ]
     },
     {
-      "nome": "uf_nome",
+      "nome": "nome_uf",
       "tipos": [
-        "large_string"
+        "string"
       ]
     },
     {
-      "nome": "regiao_id",
+      "nome": "codigo_regiao",
       "tipos": [
-        "large_string"
+        "string"
       ]
     },
     {
-      "nome": "regiao_sigla",
+      "nome": "sigla_regiao",
       "tipos": [
-        "large_string"
+        "string"
       ]
     },
     {
-      "nome": "regiao_nome",
+      "nome": "nome_regiao",
       "tipos": [
-        "large_string"
+        "string"
       ]
     }
   ],

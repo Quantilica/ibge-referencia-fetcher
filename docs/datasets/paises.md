@@ -12,7 +12,7 @@ dataset:
   unidade: "um país ou território"
   granularidade: {espacial: "país", temporal: "fotografia da base vigente na data da coleta"}
   formato_bruto: "JSON em UTF-8 (lista de objetos, `view=nivelado`: uma linha por localidade, chaves com hífen)"
-  lake: {estado: convertido, particoes: [], chave: [pais_m49], colunas: 10}
+  lake: {estado: convertido, particoes: [], chave: [codigo_pais], colunas: 10}
   dados_pessoais: nenhum
   eras: []
   revisado_em: 2026-12-09
@@ -42,7 +42,7 @@ Tabela dos países e territórios usados pelo IBGE, com o código numérico M49 
 | Formato bruto | JSON em UTF-8 (lista de objetos, `view=nivelado`: uma linha por localidade, chaves com hífen) |
 | Estado no lake | convertido |
 | Partições | — |
-| Chave | `pais_m49` |
+| Chave | `codigo_pais` |
 | Colunas | 10 |
 | Unidades de medida | — |
 | Dados pessoais | nenhum |
@@ -65,25 +65,27 @@ Tabela dos países e territórios usados pelo IBGE, com o código numérico M49 
 
 ## Variáveis
 
-Descrições conferidas contra a resposta de 2026-12-09. Os códigos M49, que a fonte envia como número, viram texto no lake, sem zeros à esquerda.
+Descrições conferidas contra a resposta de 2026-12-09. As colunas do lake têm nomes descritivos em português, definidos no contrato de colunas do fetcher; a coluna `Na fonte` traz a chave do JSON. Os códigos M49, que a fonte envia como número, viram texto no lake, sem zeros à esquerda.
 
 | Coluna no lake | Na fonte | Tipo | Descrição | Unidade / códigos | Período |
 |---|---|---|---|---|---|
-| `pais_m49` | `pais-M49` | texto | Código numérico do país na classificação M49 das Nações Unidas. Chave da tabela. A fonte não completa com zeros (`4`, e não `004`). | texto, sem zeros à esquerda | todo |
-| `pais_iso_alpha_2` | `pais-ISO-ALPHA-2` | texto | Código ISO 3166-1 de 2 letras. | 2 letras | todo |
-| `pais_iso_alpha_3` | `pais-ISO-ALPHA-3` | texto | Código ISO 3166-1 de 3 letras. | 3 letras | todo |
-| `pais_nome` | `pais-nome` | texto | Nome do país ou território em português. | texto | todo |
-| `regiao_intermediaria_m49` | `regiao-intermediaria-M49` | texto | Código M49 da região intermediária do país (por exemplo, 'América Central'), quando há; nulo nos demais. | texto; nulo em 112 dos 193 | todo |
-| `regiao_intermediaria_nome` | `regiao-intermediaria-nome` | texto | Nome da região intermediária M49. | texto; nulo em 112 dos 193 | todo |
-| `sub_regiao_m49` | `sub-regiao-M49` | texto | Código M49 da sub-região. | texto | todo |
-| `sub_regiao_nome` | `sub-regiao-nome` | texto | Nome da sub-região (por exemplo, 'América do Sul'). | texto | todo |
-| `regiao_m49` | `regiao-M49` | texto | Código M49 da região (continente). | texto | todo |
-| `regiao_nome` | `regiao-nome` | texto | Nome da região (África, América, Ásia, Europa, Oceania). | texto | todo |
+| `codigo_pais` | `pais-M49` | texto | Código numérico do país na classificação M49 das Nações Unidas. Chave da tabela. A fonte não completa com zeros: 4, e não 004. | — | — |
+| `sigla_pais_iso_alfa_2` | `pais-ISO-ALPHA-2` | texto | Código ISO 3166-1 do país, com duas letras (alfa-2). | — | — |
+| `sigla_pais_iso_alfa_3` | `pais-ISO-ALPHA-3` | texto | Código ISO 3166-1 do país, com três letras (alfa-3). | — | — |
+| `nome_pais` | `pais-nome` | texto | Nome do país ou território em português. | — | — |
+| `codigo_regiao_intermediaria_m49` | `regiao-intermediaria-M49` | texto | Código M49 da região intermediária do país (por exemplo, América Central), quando há; nulo nos demais. | — | — |
+| `nome_regiao_intermediaria` | `regiao-intermediaria-nome` | texto | Nome da região intermediária M49; nulo onde o código é nulo. | — | — |
+| `codigo_sub_regiao_m49` | `sub-regiao-M49` | texto | Código M49 da sub-região do país. | — | — |
+| `nome_sub_regiao` | `sub-regiao-nome` | texto | Nome da sub-região M49 (por exemplo, América do Sul). | — | — |
+| `codigo_regiao_m49` | `regiao-M49` | texto | Código M49 da região do país, no nível de continente. | — | — |
+| `nome_regiao` | `regiao-nome` | texto | Nome da região M49 do país: África, América, Ásia, Europa ou Oceania. | — | — |
 
 ## No lake
 
 - Dataset `ibge-referencia/paises`, sem partição: um Parquet (`paises.parquet`) com a versão vigente do bruto.
-- Nenhuma chave do JSON é descartada; os nomes viram `snake_case` ASCII (`pais-ISO-ALPHA-2` vira `pais_iso_alpha_2`) e os códigos M49 inteiros viram texto. Não há coluna derivada.
+- Nenhuma chave do JSON é descartada. Não há coluna derivada.
+- O Parquet é tipado (`quantilica.schema_version` 2): os nomes e os tipos das colunas vêm do contrato de colunas do fetcher (`contratos/<dataset>.columns.toml`), que também guarda a chave do JSON de cada coluna. Os códigos que a fonte envia como número viram texto, sem zeros acrescentados. Uma chave nova no JSON que o contrato não declara faz a conversão do arquivo falhar, com o nome da chave na mensagem.
+- Nomes das colunas na versão anterior do lake (as da fonte em `snake_case` ASCII, como `uf_sigla`), para quem tem consumidor a migrar: `pais_m49` → `codigo_pais`; `pais_iso_alpha_2` → `sigla_pais_iso_alfa_2`; `pais_iso_alpha_3` → `sigla_pais_iso_alfa_3`; `pais_nome` → `nome_pais`; `regiao_intermediaria_m49` → `codigo_regiao_intermediaria_m49`; `regiao_intermediaria_nome` → `nome_regiao_intermediaria`; `sub_regiao_m49` → `codigo_sub_regiao_m49`; `sub_regiao_nome` → `nome_sub_regiao`; `regiao_m49` → `codigo_regiao_m49`; `regiao_nome` → `nome_regiao`. A mudança de nomes e tipos exige reconstruir o lake da fonte a partir do bruto; `convert --force` por cima de um lake antigo misturaria colunas antigas e novas.
 - Valores nulos da fonte continuam nulos.
 
 ## Cuidados de uso
@@ -100,7 +102,7 @@ Países por região M49.
 import duckdb
 
 duckdb.sql("""
-    SELECT regiao_nome, count(*) AS paises
+    SELECT nome_regiao, count(*) AS paises
     FROM read_parquet('lake/ibge-referencia/paises/*.parquet')
     GROUP BY 1
     ORDER BY 2 DESC

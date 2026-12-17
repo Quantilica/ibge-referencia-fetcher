@@ -18,6 +18,19 @@ Coletor e conversor Lake Hive das referências territoriais e classificações d
 
 Documentação dos dados, com o dicionário de todas as variáveis, em [`docs/`](docs/README.md).
 
+## O lake
+
+O Parquet é **tipado** e tem nomes descritivos em português (`municipio-id` → `codigo_municipio_ibge`; `UF-sigla` → `sigla_uf`; `UF-nome` → `nome_uf`; `municipio-nome` → `nome_municipio`). Os códigos que a API envia como número (municípios, UFs, regiões, M49) continuam **texto**, para não perder o formato; as subclasses da CNAE e os demais códigos também. Não há datas nem valores numéricos nestes datasets: todas as colunas de dados são `string`, e em `malhas` entram, fora do contrato, `geom_wkb` (binário) e `bbox_minx`, `bbox_miny`, `bbox_maxx` e `bbox_maxy` (`float64`).
+
+### Contrato de colunas
+
+Cada dataset tem um contrato de colunas, um arquivo `contratos/<dataset>.columns.toml` empacotado com o fetcher. Ele é a fonte única de nomes e tipos: diz o nome da coluna no lake, a chave do JSON que a alimenta (`nome_na_fonte`), o tipo e a descrição de cada coluna. O conversor o lê por `ibge_referencia_fetcher.lake.contrato(dataset)` e o aplica na escrita; o rodapé do arquivo registra `quantilica.schema_version`, `quantilica.contract.version` e a contagem de valores que viraram nulo por falha de conversão.
+
+- Uma chave do JSON que o contrato não declara **faz a conversão do arquivo falhar**, com o nome da chave na mensagem: declare-a no contrato (e suba `contract_version`) antes de reconverter.
+- A hierarquia aninhada da CNAE é achatada em colunas (`codigo_classe`, `codigo_grupo`, `codigo_divisao`, `codigo_secao`...). As três listas de textos (notas e atividades) ficam como **texto JSON** (`observacoes_subclasse_json`, `atividades_subclasse_json`, `observacoes_classe_json`), porque o contrato ainda não tem tipo de lista.
+- Em `malhas` o contrato cobre `codigo_municipio_ibge` e `geometria_geojson`; as colunas reservadas `geom_wkb` e `bbox_*` ficam fora dele, e o conversor aplica o contrato por conta própria antes de escrever. Por isso o rodapé dos Parquet de `malhas` ainda não leva `quantilica.contract.*` (o descritor do dataset leva `schema_version` 2).
+- Mudar o contrato (versão ou conteúdo) faz o próximo `convert` reconverter os arquivos dos cinco datasets de localidades e CNAE, sem `--force`.
+
 ## Instalação
 
 ### Via CLI Quantilica (recomendado)
@@ -86,7 +99,11 @@ municipios = scan_dataset("lake/ibge-referencia/municipios").collect()
 # Uma base que traz o município com 6 dígitos (por exemplo, do SUS)
 base = pl.DataFrame({"codigo_municipio": ["110001", "220191"], "valor": [1, 2]})
 
-base.join(municipios, left_on="codigo_municipio", right_on="municipio_id_6")
+base.join(
+    municipios,
+    left_on="codigo_municipio",
+    right_on="codigo_municipio_ibge_6_digitos",
+)
 ```
 
 Junte pelo código de 6 dígitos da tabela e **não recalcule o dígito verificador** a partir dos seis primeiros: nove códigos oficiais têm dígito fora do algoritmo (veja a página de `municipios`).

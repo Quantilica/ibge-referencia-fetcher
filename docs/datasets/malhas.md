@@ -12,7 +12,7 @@ dataset:
   unidade: "um município (a feição de uma malha)"
   granularidade: {espacial: "município", temporal: "fotografia da base vigente na data da coleta"}
   formato_bruto: "GeoJSON (`application/vnd.geo+json`), um `FeatureCollection` por UF, uma feição por município, só com a propriedade `codarea`"
-  lake: {estado: convertido, particoes: [uf], chave: [codarea], colunas: 7}
+  lake: {estado: convertido, particoes: [uf], chave: [codigo_municipio_ibge], colunas: 7}
   unidades_de_medida:
     bbox_minx: "graus decimais (longitude)"
     bbox_miny: "graus decimais (latitude)"
@@ -47,7 +47,7 @@ O contorno dos municípios de cada UF, na malha da API de malhas do IBGE (versã
 | Formato bruto | GeoJSON (`application/vnd.geo+json`), um `FeatureCollection` por UF, uma feição por município, só com a propriedade `codarea` |
 | Estado no lake | convertido |
 | Partições | `uf` |
-| Chave | `codarea` |
+| Chave | `codigo_municipio_ibge` |
 | Colunas | 7 |
 | Unidades de medida | `bbox_minx`: graus decimais (longitude); `bbox_miny`: graus decimais (latitude); `bbox_maxx`: graus decimais (longitude); `bbox_maxy`: graus decimais (latitude) |
 | Dados pessoais | nenhum |
@@ -62,42 +62,38 @@ O contorno dos municípios de cada UF, na malha da API de malhas do IBGE (versã
 - A API não informa `ETag` nem `Last-Modified`. A política é `remote_only`: o conteúdo decide, por sha256.
 - No bruto, cada UF fica em `malhas/malhas_<uf>@AAAAMMDD.json`, com a data da coleta.
 - Antes de entrar no acervo, o JSON é conferido: `FeatureCollection` não vazio, cada feição com `codarea` de 7 dígitos que começa pelo código da UF do arquivo, e com geometria.
-- Conferido em 2026-12-09 em três UFs (AC, AP e DF). As outras 24 não foram baixadas nesta revisão; passam pela mesma conferência a cada coleta.
+- Conferido em 2026-12-09 em três UFs (AC, AP e DF) e em 2026-12-17 nas 27 UFs, todas convertidas sem erro.
 
 ## Conteúdo
 
 - Unidade de análise: um município (uma feição).
-- Cobertura real conferida em 2026-12-09: AC (22 municípios), AP (16, com `Polygon` e `MultiPolygon`) e DF (1). A malha de cada UF traz todos os municípios da UF, e os `codarea` conferem com `municipios` (conferido nas três UFs).
+- Cobertura real conferida em 2026-12-17: 5.570 municípios nas 27 UFs (por exemplo AC 22, AP 16, com `Polygon` e `MultiPolygon`, DF 1, SP 645). Todo `codarea` existe em `municipios`. **Falta um município**: `5101837` (Boa Esperança do Norte, MT), o único dos 5.571 sem feição na malha, e também o único sem microrregião e mesorregião em `municipios`. Nas outras UFs a malha traz todos os municípios da UF.
 - O fetcher pede a malha vigente na data da coleta, sem ano de referência.
 
 ## Variáveis
 
-Descrições conferidas contra as respostas de 2026-12-09. A fonte só traz `codarea` e a geometria; as demais colunas são acrescentadas pelo conversor a partir da geometria. A coluna `uf` é a partição (veja "No lake").
+Descrições conferidas contra as respostas de 2026-12-09 e 2026-12-17. A fonte só traz `codarea` e a geometria; as demais colunas (`geom_wkb` e o envelope `bbox_*`) são acrescentadas pelo conversor a partir da geometria, são nomes reservados do lake para geometrias e **não fazem parte do contrato de colunas**, por isso não estão na tabela abaixo: `geom_wkb` é binário (WKB) e `bbox_minx`, `bbox_miny`, `bbox_maxx` e `bbox_maxy` são `float64`, em graus. A coluna `uf` é a partição (veja "No lake").
 
 | Coluna no lake | Na fonte | Tipo | Descrição | Unidade / códigos | Período |
 |---|---|---|---|---|---|
-| `codarea` | `properties.codarea` | texto | Código de 7 dígitos do município da feição; liga com `municipios.municipio_id`. Chave da tabela. | 7 dígitos; texto | todo |
-| `geometry` | `geometry` | texto (JSON) | Geometria da feição em GeoJSON (`Polygon` ou `MultiPolygon`), serializada sem espaços, como a fonte a entrega. Acrescentada como texto pelo conversor. | GeoJSON; texto | todo |
-| `geom_wkb` | — (derivada de `geometry`) | binário | A mesma geometria em WKB (Well-Known Binary), no padrão do lake para geometrias. | WKB; SIRGAS 2000 (EPSG:4674), lon/lat | todo |
-| `bbox_minx` | — (derivada) | decimal | Menor longitude do envelope da geometria. | graus decimais | todo |
-| `bbox_miny` | — (derivada) | decimal | Menor latitude do envelope da geometria. | graus decimais | todo |
-| `bbox_maxx` | — (derivada) | decimal | Maior longitude do envelope da geometria. | graus decimais | todo |
-| `bbox_maxy` | — (derivada) | decimal | Maior latitude do envelope da geometria. | graus decimais | todo |
+| `codigo_municipio_ibge` | `codarea` | texto | Código IBGE do município da feição, com sete dígitos; junta com o dataset de municípios. | — | — |
+| `geometria_geojson` | `geometry` | texto | Geometria do município (Polygon ou MultiPolygon) como GeoJSON em texto, sem espaços, em graus decimais (SIRGAS 2000, longitude e latitude), qualidade mínima da API. É a geometria da fonte; a mesma geometria em WKB está em `geom_wkb`. | — | — |
 
 ## No lake
 
 - Dataset `ibge-referencia/malhas`, particionado por `uf` (sigla, texto): um Parquet por UF, `uf=AC/malhas_ac.parquet`. A coluna `uf` está no caminho, não dentro do arquivo.
-- A propriedade `codarea` é preservada como texto.
-- Colunas acrescentadas, por pedido da norma do lake para geometrias: `geom_wkb` e o envelope `bbox_minx`, `bbox_miny`, `bbox_maxx` e `bbox_maxy`, calculados da geometria da fonte, sem reprojetar (a malha vem em SIRGAS 2000, em longitude e latitude). A coluna `geometry` guarda o GeoJSON da fonte como texto.
+- O Parquet é tipado: o contrato de colunas do fetcher (`contratos/malhas.columns.toml`) dá o nome e o tipo de `codigo_municipio_ibge` (a propriedade `codarea`, preservada como texto) e de `geometria_geojson` (a geometria da fonte, GeoJSON em texto). Uma propriedade nova nas feições que o contrato não declara faz a conversão da UF falhar, com o nome na mensagem.
+- Colunas acrescentadas, por pedido da norma do lake para geometrias e fora do contrato: `geom_wkb` e o envelope `bbox_minx`, `bbox_miny`, `bbox_maxx` e `bbox_maxy`, calculados da geometria da fonte, sem reprojetar (a malha vem em SIRGAS 2000, em longitude e latitude).
+- Nomes das colunas na versão anterior do lake, para quem tem consumidor a migrar: `codarea` → `codigo_municipio_ibge`; `geometry` → `geometria_geojson`; `geom_wkb` e `bbox_*` não mudam. A mudança exige reconstruir o lake da fonte a partir do bruto; `convert --force` por cima de um lake antigo misturaria colunas antigas e novas.
 - O conversor recusa uma malha cujos `codarea` não comecem pelo código da UF do nome do arquivo.
 
 ## Cuidados de uso
 
 - **A malha é de qualidade mínima**: o contorno é simplificado para ocupar poucos KB (o DF tem 954 bytes). Serve para mapas e para localizar municípios; **não** serve para medir área ou perímetro, nem para decidir a que município pertence um ponto perto da divisa.
 - **O `+` do formato precisa ir como `%2B`** na URL; sem isso a API devolve SVG. O fetcher faz isso e recusa o SVG.
-- **A geometria vem duas vezes** (`geometry` em GeoJSON e `geom_wkb`), com o mesmo conteúdo; use a que o seu motor lê melhor.
+- **A geometria vem duas vezes** (`geometria_geojson` em GeoJSON e `geom_wkb`), com o mesmo conteúdo; use a que o seu motor lê melhor.
 - **O envelope** (`bbox_*`) permite filtrar por área pelas estatísticas do Parquet sem extensão geoespacial.
-- A malha não traz nome nem UF por feição; junte com `municipios` pelo `codarea`.
+- A malha não traz nome nem UF por feição; junte com `municipios` pelo `codigo_municipio_ibge`.
 
 ## Exemplos
 
@@ -107,12 +103,12 @@ Municípios do Amapá com o envelope, juntados à tabela de municípios.
 import duckdb
 
 duckdb.sql("""
-    SELECT m.municipio_nome, g.bbox_minx, g.bbox_maxx
+    SELECT m.nome_municipio, g.bbox_minx, g.bbox_maxx
     FROM read_parquet('lake/ibge-referencia/malhas/**/*.parquet', hive_partitioning = true) g
     JOIN read_parquet('lake/ibge-referencia/municipios/*.parquet') m
-      ON g.codarea = m.municipio_id
+      ON g.codigo_municipio_ibge = m.codigo_municipio_ibge
     WHERE g.uf = 'AP'
-    ORDER BY m.municipio_nome
+    ORDER BY m.nome_municipio
 """).show()
 ```
 

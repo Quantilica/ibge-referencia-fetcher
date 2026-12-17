@@ -1,67 +1,67 @@
 {
   "fonte": "ibge-referencia",
   "dataset": "paises",
-  "gerado_em": "2026-12-09T08:00:03+00:00",
+  "gerado_em": "2026-12-17T11:37:23+00:00",
   "particoes": [],
   "colunas": [
     {
-      "nome": "pais_m49",
+      "nome": "codigo_pais",
       "tipos": [
-        "large_string"
+        "string"
       ]
     },
     {
-      "nome": "pais_iso_alpha_2",
+      "nome": "sigla_pais_iso_alfa_2",
       "tipos": [
-        "large_string"
+        "string"
       ]
     },
     {
-      "nome": "pais_iso_alpha_3",
+      "nome": "sigla_pais_iso_alfa_3",
       "tipos": [
-        "large_string"
+        "string"
       ]
     },
     {
-      "nome": "pais_nome",
+      "nome": "nome_pais",
       "tipos": [
-        "large_string"
+        "string"
       ]
     },
     {
-      "nome": "regiao_intermediaria_m49",
+      "nome": "codigo_regiao_intermediaria_m49",
       "tipos": [
-        "large_string"
+        "string"
       ]
     },
     {
-      "nome": "regiao_intermediaria_nome",
+      "nome": "nome_regiao_intermediaria",
       "tipos": [
-        "large_string"
+        "string"
       ]
     },
     {
-      "nome": "sub_regiao_m49",
+      "nome": "codigo_sub_regiao_m49",
       "tipos": [
-        "large_string"
+        "string"
       ]
     },
     {
-      "nome": "sub_regiao_nome",
+      "nome": "nome_sub_regiao",
       "tipos": [
-        "large_string"
+        "string"
       ]
     },
     {
-      "nome": "regiao_m49",
+      "nome": "codigo_regiao_m49",
       "tipos": [
-        "large_string"
+        "string"
       ]
     },
     {
-      "nome": "regiao_nome",
+      "nome": "nome_regiao",
       "tipos": [
-        "large_string"
+        "string"
       ]
     }
   ],
