@@ -8,7 +8,7 @@ from pathlib import Path
 import polars as pl
 from quantilica.analytics.lake import check_dataset, scan_dataset
 
-from ibge_referencia_fetcher.lake import DATASETS, column_name, converter
+from ibge_referencia_fetcher.lake import DATASETS, converter
 
 from .helpers import FIXTURES, load_fixture
 
@@ -135,7 +135,7 @@ def test_versao_nova_substitui_a_vigente(raw_dir: Path, tmp_path: Path) -> None:
     assert res.errors == [] and res.converted == 1
     frame = _read(lake, "estados")
     assert frame.height == 27
-    assert frame.filter(pl.col("uf_sigla") == "RO")["uf_nome"].to_list() == [
+    assert frame.filter(pl.col("sigla_uf") == "RO")["nome_uf"].to_list() == [
         "Rondônia (renomeada)"
     ]
 
@@ -171,10 +171,3 @@ def test_malha_com_nome_de_uf_desconhecida(raw_dir: Path, tmp_path: Path) -> Non
     )
     res = converter.convert(raw_dir, tmp_path / "lake", datasets=["malhas"])
     assert res.errors == ["malhas_xx@20261209.json: UF não reconhecida"]
-
-
-def test_nome_de_coluna() -> None:
-    assert column_name("UF-sigla") == "uf_sigla"
-    assert column_name("regiao-imediata-id") == "regiao_imediata_id"
-    assert column_name("pais-ISO-ALPHA-2") == "pais_iso_alpha_2"
-    assert column_name("regiao-intermediaria-M49") == "regiao_intermediaria_m49"

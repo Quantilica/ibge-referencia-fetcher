@@ -14,15 +14,16 @@ import re
 import unicodedata
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Any
+from typing import Any, cast
 
 import polars as pl
 import pytest
 from quantilica.analytics.geo import calc_ibge_dv, mun_6_to_7, mun_7_to_6
 from quantilica.analytics.lake import scan_dataset
+from quantilica.analytics.lake_tipos import conform_polars
 
 from ibge_referencia_fetcher.constants import UF_CODES
-from ibge_referencia_fetcher.lake import converter, localidades_frame
+from ibge_referencia_fetcher.lake import contrato, converter, localidades_frame
 
 from .helpers import FIXTURE_FILES, load_fixture
 
@@ -31,12 +32,14 @@ LAKE_SOURCE = "ibge-referencia"
 
 @pytest.fixture(scope="module")
 def municipios(municipios_completo: list[dict[str, Any]]) -> pl.DataFrame:
-    return localidades_frame("municipios", municipios_completo)
+    """Os 5.571 municípios com os nomes e tipos do contrato (como no lake)."""
+    bruto = localidades_frame("municipios", municipios_completo)
+    return cast("pl.DataFrame", conform_polars(bruto, contrato("municipios")).data)
 
 
 def test_tem_os_5571_municipios(municipios: pl.DataFrame) -> None:
     assert municipios.height == 5571
-    assert municipios["municipio_id"].n_unique() == 5571
+    assert municipios["codigo_municipio_ibge"].n_unique() == 5571
 
 
 # Códigos que o IBGE publica com dígito verificador fora do algoritmo (módulo 10
@@ -60,7 +63,7 @@ def test_codigo_de_7_digitos_e_o_dv_so_difere_nas_excecoes_do_ibge(
     municipios: pl.DataFrame,
 ) -> None:
     fora = set()
-    for code in municipios["municipio_id"]:
+    for code in municipios["codigo_municipio_ibge"]:
         assert len(code) == 7 and code.isdigit()
         if calc_ibge_dv(code[:6]) != int(code[6]):
             fora.add(code)
@@ -71,9 +74,11 @@ def test_codigo_de_6_digitos_e_unico_e_e_prefixo_do_de_7(
     municipios: pl.DataFrame,
 ) -> None:
     """Sem colisão: o de 6 dígitos identifica um município; é o de 7 sem o dígito."""
-    assert municipios["municipio_id_6"].n_unique() == 5571
+    assert municipios["codigo_municipio_ibge_6_digitos"].n_unique() == 5571
     for code7, code6 in zip(
-        municipios["municipio_id"], municipios["municipio_id_6"], strict=True
+        municipios["codigo_municipio_ibge"],
+        municipios["codigo_municipio_ibge_6_digitos"],
+        strict=True,
     ):
         assert len(code6) == 6 and code7[:6] == code6
         assert mun_7_to_6(code7) == int(code6)
@@ -86,9 +91,12 @@ def test_junta_codigo_de_6_digitos_sem_recalcular_o_dv(
     nove exceções, em que recalcular o dígito pelo Módulo 10 daria outro código."""
     externa = pl.DataFrame({"codigo_6": ["110001", "220191", "320530", "520396"]})
     juntado = externa.join(
-        municipios, left_on="codigo_6", right_on="municipio_id_6", how="left"
+        municipios,
+        left_on="codigo_6",
+        right_on="codigo_municipio_ibge_6_digitos",
+        how="left",
     )
-    assert juntado["municipio_id"].to_list() == [
+    assert juntado["codigo_municipio_ibge"].to_list() == [
         "1100015",
         "2201919",
         "3205309",
@@ -105,7 +113,9 @@ def test_mun_6_to_7_do_analytics_confere_com_a_tabela(
     código oficial e o anterior recalculava o dígito; o piso do pacote admite os dois,
     então o teste aceita qualquer um e não fixa a versão."""
     for code7, code6 in zip(
-        municipios["municipio_id"], municipios["municipio_id_6"], strict=True
+        municipios["codigo_municipio_ibge"],
+        municipios["codigo_municipio_ibge_6_digitos"],
+        strict=True,
     ):
         obtido = mun_6_to_7(code6)
         if code7 in DV_FORA_DO_ALGORITMO:
@@ -117,38 +127,42 @@ def test_mun_6_to_7_do_analytics_confere_com_a_tabela(
 
 def test_regiao_imediata_e_intermediaria_em_todos(municipios: pl.DataFrame) -> None:
     for col in (
-        "regiao_imediata_id",
-        "regiao_imediata_nome",
-        "regiao_intermediaria_id",
-        "regiao_intermediaria_nome",
+        "codigo_regiao_imediata",
+        "nome_regiao_imediata",
+        "codigo_regiao_intermediaria",
+        "nome_regiao_intermediaria",
     ):
         assert municipios[col].null_count() == 0, col
-    assert municipios["regiao_imediata_id"].str.len_chars().unique().to_list() == [6]
-    assert municipios["regiao_intermediaria_id"].str.len_chars().unique().to_list() == [
-        4
+    assert municipios["codigo_regiao_imediata"].str.len_chars().unique().to_list() == [
+        6
     ]
+    assert municipios[
+        "codigo_regiao_intermediaria"
+    ].str.len_chars().unique().to_list() == [4]
     # Cada região imediata pertence a uma só intermediária.
-    pares = municipios.select("regiao_imediata_id", "regiao_intermediaria_id").unique()
-    assert pares["regiao_imediata_id"].n_unique() == pares.height
+    pares = municipios.select(
+        "codigo_regiao_imediata", "codigo_regiao_intermediaria"
+    ).unique()
+    assert pares["codigo_regiao_imediata"].n_unique() == pares.height
     # 510 imediatas e 133 intermediárias (divisão regional de 2017).
-    assert municipios["regiao_imediata_id"].n_unique() == 510
-    assert municipios["regiao_intermediaria_id"].n_unique() == 133
+    assert municipios["codigo_regiao_imediata"].n_unique() == 510
+    assert municipios["codigo_regiao_intermediaria"].n_unique() == 133
 
 
 def test_uf_do_codigo_bate_com_a_uf_da_linha(municipios: pl.DataFrame) -> None:
-    for code, uf_id, sigla in zip(
-        municipios["municipio_id"],
-        municipios["uf_id"],
-        municipios["uf_sigla"],
+    for code, codigo_uf, sigla in zip(
+        municipios["codigo_municipio_ibge"],
+        municipios["codigo_uf"],
+        municipios["sigla_uf"],
         strict=True,
     ):
-        assert code[:2] == uf_id == UF_CODES[sigla]
-    assert municipios["uf_sigla"].n_unique() == 27
+        assert code[:2] == codigo_uf == UF_CODES[sigla]
+    assert municipios["sigla_uf"].n_unique() == 27
 
 
 def test_regioes_ficam_dentro_da_uf(municipios: pl.DataFrame) -> None:
-    for col in ("regiao_imediata_id", "regiao_intermediaria_id"):
-        assert (municipios[col].str.slice(0, 2) == municipios["uf_id"]).all(), col
+    for col in ("codigo_regiao_imediata", "codigo_regiao_intermediaria"):
+        assert (municipios[col].str.slice(0, 2) == municipios["codigo_uf"]).all(), col
 
 
 def test_junta_com_distritos_estados_e_malhas(raw_dir: Path, tmp_path: Path) -> None:
@@ -171,19 +185,24 @@ def test_junta_com_distritos_estados_e_malhas(raw_dir: Path, tmp_path: Path) -> 
     ufs = read("estados")
     malhas = read("malhas")
 
-    assert set(dist["municipio_id"]) <= set(mun["municipio_id"])
-    assert set(malhas["codarea"]) <= set(mun["municipio_id"])
-    assert set(mun["uf_id"]) == set(ufs["uf_id"])
+    assert set(dist["codigo_municipio_ibge"]) <= set(mun["codigo_municipio_ibge"])
+    assert set(malhas["codigo_municipio_ibge"]) <= set(mun["codigo_municipio_ibge"])
+    assert set(mun["codigo_uf"]) == set(ufs["codigo_uf"])
     # A malha do AP (16 municípios) cobre todos os municípios do AP; a do DF, o único.
     for uf in ("AP", "DF"):
-        em_malha = set(malhas.filter(pl.col("uf") == uf)["codarea"])
-        assert em_malha == set(mun.filter(pl.col("uf_sigla") == uf)["municipio_id"])
+        em_malha = set(malhas.filter(pl.col("uf") == uf)["codigo_municipio_ibge"])
+        assert em_malha == set(
+            mun.filter(pl.col("sigla_uf") == uf)["codigo_municipio_ibge"]
+        )
     # Um distrito traz a mesma classificação regional do seu município.
-    juntado = dist.join(mun, on="municipio_id", suffix="_mun")
+    juntado = dist.join(mun, on="codigo_municipio_ibge", suffix="_mun")
     assert juntado.height == dist.height
-    assert (juntado["regiao_imediata_id"] == juntado["regiao_imediata_id_mun"]).all()
     assert (
-        juntado["regiao_intermediaria_id"] == juntado["regiao_intermediaria_id_mun"]
+        juntado["codigo_regiao_imediata"] == juntado["codigo_regiao_imediata_mun"]
+    ).all()
+    assert (
+        juntado["codigo_regiao_intermediaria"]
+        == juntado["codigo_regiao_intermediaria_mun"]
     ).all()
 
 
@@ -297,12 +316,14 @@ def medir_cobertura(
     """Junta à esquerda ``codigos`` (6 ou 7 dígitos) com ``municipios`` e mede a perda.
 
     Falha se a junção mudar a contagem de linhas (chave duplicada na referência)."""
-    chave = "municipio_id_6" if digitos == 6 else "municipio_id"
+    chave = (
+        "codigo_municipio_ibge_6_digitos" if digitos == 6 else "codigo_municipio_ibge"
+    )
     consumidor = pl.DataFrame({"codigo": codigos.cast(pl.Utf8)}).filter(
         pl.col("codigo").is_not_null()
     )
     referencia = municipios.select(
-        pl.col(chave).alias("codigo"), pl.col("municipio_id").alias("ibge_id")
+        pl.col(chave).alias("codigo"), pl.col("codigo_municipio_ibge").alias("ibge_id")
     )
     juntado = consumidor.join(referencia, on="codigo", how="left")
     assert juntado.height == consumidor.height, "a junção mudou a contagem de linhas"
@@ -389,12 +410,12 @@ def test_base_territorial_do_datasus_tem_todos_os_municipios(
     arquivo = _ultimo_parquet(pasta, "base-territorial-tb-municip")
     base = pl.read_parquet(arquivo, columns=["co_municip", "co_municdv"])
     codigos6 = set(base["co_municip"].drop_nulls())
-    assert set(municipios["municipio_id_6"]) <= codigos6
+    assert set(municipios["codigo_municipio_ibge_6_digitos"]) <= codigos6
     # A de 7 dígitos (com o DV da fonte) é a mesma da tabela, inclusive nas nove
     # exceções do dígito verificador.
     codigos7 = set(base["co_municdv"].drop_nulls())
-    assert set(municipios["municipio_id"]) <= codigos7
-    assert len(codigos6 - set(municipios["municipio_id_6"])) <= (
+    assert set(municipios["codigo_municipio_ibge"]) <= codigos7
+    assert len(codigos6 - set(municipios["codigo_municipio_ibge_6_digitos"])) <= (
         MAX_EXTRAS_BASE_TERRITORIAL
     )
 
@@ -412,7 +433,7 @@ def test_siconfi_entes_cobre_o_codigo_de_7_digitos(
     _exigir_cobertura(cob)
     assert cob.sem_municipio == 0, sorted(cob.desconhecidos)[:10]
     # E o caminho inverso: nenhum município da tabela fica fora dos entes.
-    assert set(municipios["municipio_id"]) <= set(municipais)
+    assert set(municipios["codigo_municipio_ibge"]) <= set(municipais)
 
 
 def _nome_normalizado(nome: str) -> str:
@@ -445,11 +466,11 @@ def test_rfb_cnpj_cobre_os_municipios_por_nome_e_uf(
         .alias("nome")
     ).select(pl.col("codigo").alias("municipio"), "nome")
     ibge = municipios.select(
-        pl.col("uf_sigla").alias("uf"),
-        pl.col("municipio_nome")
+        pl.col("sigla_uf").alias("uf"),
+        pl.col("nome_municipio")
         .map_elements(_nome_normalizado, return_dtype=pl.Utf8)
         .alias("nome"),
-        pl.col("municipio_id").alias("ibge_id"),
+        pl.col("codigo_municipio_ibge").alias("ibge_id"),
     )
     # nome + UF identifica um município do IBGE (sem homônimos dentro da UF)
     assert ibge.select("uf", "nome").unique().height == ibge.height

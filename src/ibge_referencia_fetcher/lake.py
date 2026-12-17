@@ -327,9 +327,11 @@ class IbgeReferenciaLakeConverter:
                     partitions = {"uf": uf}
                 try:
                     # Em malhas as colunas reservadas ficam fora do contrato (ver
-                    # malha_conformada): o motor escreve o quadro já tipado, sem contrato.
+                    # malha_conformada): o motor escreve o quadro já tipado.
                     contract = None if dataset == "malhas" else contrato(dataset)
-                    if writer.is_current(path, partitions=partitions, contract=contract):
+                    if writer.is_current(
+                        path, partitions=partitions, contract=contract
+                    ):
                         result.skipped += 1
                         continue
                     frame = _build_frame(dataset, path, uf)
