@@ -7,6 +7,8 @@ e este projeto adere ao [Semantic Versioning](https://semver.org/lang/pt-BR/).
 
 ## [Unreleased]
 
+## [0.2.0] - 2026-12-19
+
 ### Adicionado
 
 - **Contrato de colunas por dataset** (`src/ibge_referencia_fetcher/contratos/<dataset>.columns.toml`, empacotado com o fetcher e lido por `ibge_referencia_fetcher.lake.contrato()`): nome descritivo, chave do JSON na fonte e descrição de cada coluna dos seis datasets. A tabela Variáveis das páginas em `docs/datasets/` passa a derivar dele.
@@ -20,6 +22,10 @@ e este projeto adere ao [Semantic Versioning](https://semver.org/lang/pt-BR/).
 - A mensagem de erro de conversão de um arquivo passa a ter todas as linhas do erro do motor (antes, só a primeira), para que o nome da coluna apareça.
 - O extra `analysis` passa a depender de um `quantilica-analytics` (e de um `quantilica-core`) com contrato de colunas tipado (`DataContract.from_toml`, `SCHEMA_VERSION`): pisos `quantilica-analytics>=0.22.0` e `quantilica-core>=0.36.0`, as menores versões publicadas com que a suíte passa em ambiente isolado (job `piso` do CI).
 - `malhas`: conferidas as 27 UFs (5.570 municípios); o município `5101837` (Boa Esperança do Norte, MT) não tem feição na malha.
+
+### Corrigido
+
+- A conferência do JSON antes de entrar no acervo passa a conferir também o formato dos códigos (município de 7 dígitos, distrito de 9, UF de 2), a sigla da UF, a hierarquia completa da CNAE (classe, grupo, divisão e seção) e coordenadas não vazias nas feições das malhas; antes, uma resposta com qualquer um desses problemas só era recusada na conversão para o lake.
 
 ## [0.1.2] - 2026-12-14
 

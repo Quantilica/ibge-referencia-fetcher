@@ -15,8 +15,8 @@ dataset:
   lake: {estado: convertido, particoes: [], chave: [codigo_uf], colunas: 6}
   dados_pessoais: nenhum
   eras: []
-  revisado_em: 2026-12-09
-  versao_fetcher: 0.1.0
+  revisado_em: 2026-12-19
+  versao_fetcher: 0.2.0
 ---
 
 # Unidades da Federação
@@ -47,8 +47,8 @@ As 27 Unidades da Federação (26 estados e o Distrito Federal) com o código de
 | Unidades de medida | — |
 | Dados pessoais | nenhum |
 | Eras | nenhuma |
-| Revisado em | 2026-12-09 |
-| Versão do fetcher | 0.1.0 |
+| Revisado em | 2026-12-19 |
+| Versão do fetcher | 0.2.0 |
 
 ## Origem e coleta
 

@@ -16,8 +16,8 @@ dataset:
   dados_pessoais: nenhum
   eras:
     - {desde: "2017-01", mudanca: "Regiões geográficas imediatas e intermediárias substituem microrregiões e mesorregiões; a API mantém as duas divisões"}
-  revisado_em: 2026-12-09
-  versao_fetcher: 0.1.0
+  revisado_em: 2026-12-19
+  versao_fetcher: 0.2.0
 ---
 
 # Distritos do Brasil
@@ -48,8 +48,8 @@ Tabela dos distritos brasileiros (o nível abaixo do município), cada um com o 
 | Unidades de medida | — |
 | Dados pessoais | nenhum |
 | Eras | 2017-01: Regiões geográficas imediatas e intermediárias substituem microrregiões e mesorregiões; a API mantém as duas divisões |
-| Revisado em | 2026-12-09 |
-| Versão do fetcher | 0.1.0 |
+| Revisado em | 2026-12-19 |
+| Versão do fetcher | 0.2.0 |
 
 ## Origem e coleta
 
