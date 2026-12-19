@@ -18,7 +18,7 @@ e este projeto adere ao [Semantic Versioning](https://semver.org/lang/pt-BR/).
 - Uma chave do JSON que o contrato não declara faz a conversão do arquivo falhar, com o nome da chave na mensagem; antes ela era gravada como coluna.
 - Em `malhas`, `geom_wkb` e `bbox_*` ficam fora do contrato (nomes reservados do lake para geometrias) e o motor os grava como vêm; o rodapé do Parquet leva o contrato como nos demais datasets.
 - A mensagem de erro de conversão de um arquivo passa a ter todas as linhas do erro do motor (antes, só a primeira), para que o nome da coluna apareça.
-- O extra `analysis` passa a depender de um `quantilica-analytics` (e de um `quantilica-core`) com contrato de colunas tipado (`DataContract.from_toml`, `SCHEMA_VERSION`); os pisos de versão são fixados na release.
+- O extra `analysis` passa a depender de um `quantilica-analytics` (e de um `quantilica-core`) com contrato de colunas tipado (`DataContract.from_toml`, `SCHEMA_VERSION`): pisos `quantilica-analytics>=0.22.0` e `quantilica-core>=0.36.0`, as menores versões publicadas com que a suíte passa em ambiente isolado (job `piso` do CI).
 - `malhas`: conferidas as 27 UFs (5.570 municípios); o município `5101837` (Boa Esperança do Norte, MT) não tem feição na malha.
 
 ## [0.1.2] - 2026-12-14
