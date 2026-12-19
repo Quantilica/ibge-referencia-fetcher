@@ -108,21 +108,15 @@ def test_junta_codigo_de_6_digitos_sem_recalcular_o_dv(
 def test_mun_6_to_7_do_analytics_confere_com_a_tabela(
     municipios: pl.DataFrame,
 ) -> None:
-    """Fora das nove exceções o ``mun_6_to_7`` concorda com a tabela em qualquer
-    versão do analytics. Nas nove, o analytics com a tabela de exceções devolve o
-    código oficial e o anterior recalculava o dígito; o piso do pacote admite os dois,
-    então o teste aceita qualquer um e não fixa a versão."""
+    """O ``mun_6_to_7`` concorda com a tabela nos 5.571, inclusive nas nove
+    exceções: o piso do analytics (>=0.22.0) já traz a tabela de exceções que
+    devolve o código oficial em vez de recalcular o dígito."""
     for code7, code6 in zip(
         municipios["codigo_municipio_ibge"],
         municipios["codigo_municipio_ibge_6_digitos"],
         strict=True,
     ):
-        obtido = mun_6_to_7(code6)
-        if code7 in DV_FORA_DO_ALGORITMO:
-            recalculado = int(code6) * 10 + calc_ibge_dv(code6)
-            assert obtido in {int(code7), recalculado}, code7
-        else:
-            assert obtido == int(code7), code7
+        assert mun_6_to_7(code6) == int(code7), code7
 
 
 def test_regiao_imediata_e_intermediaria_em_todos(municipios: pl.DataFrame) -> None:

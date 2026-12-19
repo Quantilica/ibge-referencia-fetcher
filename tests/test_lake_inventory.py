@@ -56,6 +56,30 @@ def test_inventory_arquivo_de_fora_dos_datasets_e_nao_tabular(raw_dir: Path) -> 
     assert items[lixo] == Planned(lixo, skip_reason="nao_tabular")
 
 
+def test_inventory_malha_com_uf_desconhecida_fica_sem_dataset(
+    raw_dir: Path,
+) -> None:
+    estranho = _write(raw_dir / "malhas" / "malhas_xx@20261209.json")
+    items = _by_path(converter.inventory(raw_dir))
+
+    assert items[estranho].dataset is None
+    assert items[estranho].skip_reason is None
+
+
+def test_convert_malha_com_uf_desconhecida_e_erro(
+    tmp_path: Path, raw_dir: Path
+) -> None:
+    import shutil
+
+    estranho = raw_dir / "malhas" / "malhas_xx@20261209.json"
+    shutil.copy(raw_dir / "malhas" / "malhas_df@20261209.json", estranho)
+
+    result = converter.convert(raw_dir, tmp_path / "lake", datasets=["malhas"])
+
+    assert any("malhas_xx" in e and "UF não reconhecida" in e for e in result.errors)
+    assert result.converted == 2  # DF e AP convertidos; o estranho, não
+
+
 def test_inventory_de_pasta_inexistente_e_vazio(tmp_path: Path) -> None:
     assert converter.inventory(tmp_path / "nada") == []
 
