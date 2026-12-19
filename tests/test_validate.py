@@ -57,6 +57,54 @@ def test_malha_sem_geometria_e_recusada() -> None:
         validate_payload("malhas", payload, uf="DF")
 
 
+@pytest.mark.parametrize(
+    ("dataset", "key", "bad"),
+    [
+        ("municipios", "municipio-id", 110001),  # 6 dígitos, não 7
+        ("municipios", "municipio-id", "ABC"),  # texto não numérico
+        ("municipios", "UF-id", 1),  # 1 dígito, não 2
+        ("distritos", "distrito-id", 5200050),  # 7 dígitos, não 9
+        ("distritos", "municipio-id", 520005),  # 6 dígitos, não 7
+        ("estados", "UF-id", "XX"),
+        ("paises", "pais-M49", "MIL"),
+    ],
+)
+def test_codigo_fora_de_formato_e_recusado(dataset: str, key: str, bad: object) -> None:
+    rows = load_fixture(FIXTURE_FILES[dataset])
+    rows[0][key] = bad
+    with pytest.raises(PayloadError, match="fora do formato"):
+        validate_payload(dataset, rows)
+
+
+def test_uf_sigla_desconhecida_e_recusada() -> None:
+    rows = load_fixture(FIXTURE_FILES["municipios"])
+    rows[0]["UF-sigla"] = "XX"
+    with pytest.raises(PayloadError, match="UF-sigla desconhecida"):
+        validate_payload("municipios", rows)
+
+
+def test_cnae_sem_hierarquia_completa_e_recusada() -> None:
+    rows = load_fixture(FIXTURE_FILES["cnae-subclasses"])
+    del rows[0]["classe"]["grupo"]
+    with pytest.raises(PayloadError, match="sem grupo"):
+        validate_payload("cnae-subclasses", rows)
+    rows = load_fixture(FIXTURE_FILES["cnae-subclasses"])
+    del rows[0]["classe"]["grupo"]["divisao"]["secao"]["descricao"]
+    with pytest.raises(PayloadError, match="secao sem as chaves"):
+        validate_payload("cnae-subclasses", rows)
+    rows = load_fixture(FIXTURE_FILES["cnae-subclasses"])
+    rows[0]["id"] = "123"
+    with pytest.raises(PayloadError, match="7 dígitos"):
+        validate_payload("cnae-subclasses", rows)
+
+
+def test_malha_com_coordenadas_vazias_e_recusada() -> None:
+    payload = load_fixture("malha_df.json")
+    payload["features"][0]["geometry"]["coordinates"] = []
+    with pytest.raises(PayloadError, match="sem geometria"):
+        validate_payload("malhas", payload, uf="DF")
+
+
 def test_dataset_desconhecido() -> None:
     with pytest.raises(PayloadError, match="desconhecido"):
         validate_payload("populacao", [{"a": 1}])

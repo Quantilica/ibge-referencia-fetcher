@@ -39,6 +39,23 @@ REQUIRED_KEYS: dict[str, tuple[str, ...]] = {
 }
 
 _CODAREA = re.compile(r"^\d{7}$")
+_CODIGO_DISTRITO = re.compile(r"^\d{9}$")
+_CODIGO_UF = re.compile(r"^\d{2}$")
+_CODIGO_PAIS = re.compile(r"^\d{1,3}$")
+_CODIGO_SUBCLASSE = re.compile(r"^\d{7}$")
+
+# Formato dos códigos que a própria coleta confere (o conversor confere de novo,
+# pelo contrato): chave da fonte -> padrão. A fonte manda número ou texto.
+CODE_PATTERNS: dict[str, re.Pattern[str]] = {
+    "municipio-id": _CODAREA,
+    "distrito-id": _CODIGO_DISTRITO,
+    "UF-id": _CODIGO_UF,
+    "pais-M49": _CODIGO_PAIS,
+}
+
+# Caminho aninhado que toda linha de cnae-subclasses precisa ter, nível a nível:
+# o conversor achata classe -> grupo -> divisao -> secao e quebra sem qualquer um.
+_CNAE_NESTED: tuple[str, ...] = ("classe", "grupo", "divisao", "secao")
 
 
 class PayloadError(ValueError):
@@ -53,6 +70,32 @@ def load_json(path: Path) -> Any:
         raise PayloadError(f"{path.name}: JSON ilegível: {exc}") from exc
 
 
+def _validate_code(where: str, i: int, row: dict[str, Any], key: str) -> None:
+    pattern = CODE_PATTERNS.get(key)
+    if pattern is None or key not in row:
+        return
+    value = row[key]
+    if isinstance(value, bool) or not pattern.match(str(value)):
+        raise PayloadError(
+            f"{where}: item {i} com {key} fora do formato esperado: {value!r}"
+        )
+
+
+def _validate_cnae_row(where: str, i: int, row: dict[str, Any]) -> None:
+    if not _CODIGO_SUBCLASSE.match(str(row["id"])):
+        raise PayloadError(
+            f"{where}: item {i} com id fora do formato de 7 dígitos: {row['id']!r}"
+        )
+    node: Any = row
+    for level in _CNAE_NESTED:
+        node = node.get(level) if isinstance(node, dict) else None
+        if not isinstance(node, dict):
+            raise PayloadError(f"{where}: item {i} sem {level} na hierarquia da CNAE")
+        missing = [k for k in ("id", "descricao") if k not in node]
+        if missing:
+            raise PayloadError(f"{where}: item {i} com {level} sem as chaves {missing}")
+
+
 def _validate_rows(dataset: str, payload: Any, where: str) -> None:
     if not isinstance(payload, list) or not payload:
         raise PayloadError(f"{where}: esperada uma lista não vazia")
@@ -63,6 +106,14 @@ def _validate_rows(dataset: str, payload: Any, where: str) -> None:
         missing = [k for k in required if k not in row]
         if missing:
             raise PayloadError(f"{where}: item {i} sem as chaves {missing}")
+        for key in CODE_PATTERNS:
+            _validate_code(where, i, row, key)
+        if "UF-sigla" in row and row["UF-sigla"] not in UF_CODES:
+            raise PayloadError(
+                f"{where}: item {i} com UF-sigla desconhecida: {row['UF-sigla']!r}"
+            )
+        if dataset == "cnae-subclasses":
+            _validate_cnae_row(where, i, row)
 
 
 def _validate_malha(payload: Any, uf: str | None, where: str) -> None:
@@ -83,7 +134,10 @@ def _validate_malha(payload: Any, uf: str | None, where: str) -> None:
             raise PayloadError(
                 f"{where}: feição {i} (codarea {codarea}) não é de {sigla}"
             )
-        if not isinstance(geometry, dict) or "coordinates" not in geometry:
+        coordinates = (
+            geometry.get("coordinates") if isinstance(geometry, dict) else None
+        )
+        if not isinstance(coordinates, list) or not coordinates or not coordinates[0]:
             raise PayloadError(f"{where}: feição {i} sem geometria")
 
 
