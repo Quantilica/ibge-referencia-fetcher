@@ -1,46 +1,43 @@
+# Build / packaging
 __pycache__/
 *.py[cod]
-*$py.class
-*.so
-.Python
-build/
-develop-eggs/
-dist/
-downloads/
-eggs/
-.eggs/
-lib/
-lib64/
-parts/
-sdist/
-var/
-wheels/
 *.egg-info/
-.installed.cfg
-*.egg
+build/
+dist/
 
-# Virtual environments
-.env
-.venv
-env/
-venv/
-ENV/
+# Virtual envs e caches do uv
+.venv/
+.uv-cache/
 
-# Testing and linters
+# Lockfile — libs não versionam uv.lock
+uv.lock
+
+# Caches de teste / lint / tipos
 .pytest_cache/
-.coverage
-htmlcov/
 .ruff_cache/
 .mypy_cache/
 
-# IDEs
-.idea/
-.vscode/
-*.swp
-*.swo
+# Cobertura
+.coverage
+.coverage.*
+htmlcov/
 
-# Project specific
-uv.lock
+# Editor / IDE / OS
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+*.swp
+
+# Logs e env locais
+*.log
+.env
+.env.local
+
+# Ferramentas locais de assistente de código
+.claude/
+
+# Específico do repo
 .backfill/
 data/
 lake/

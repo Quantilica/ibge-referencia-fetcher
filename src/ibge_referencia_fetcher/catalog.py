@@ -9,7 +9,7 @@ from __future__ import annotations
 
 from typing import Any
 
-from ._catalog_base import DatasetEntry, GroupInfo, static_dataset
+from ._catalog_base import DatasetEntry, static_dataset
 from .constants import (
     CNAE_SUBCLASSES_URL,
     LOCALIDADES_URL,
@@ -20,7 +20,6 @@ from .constants import (
 
 __all__ = [
     "DatasetEntry",
-    "GroupInfo",
     "GROUPS",
     "GROUP_ALIASES",
     "list_datasets",
