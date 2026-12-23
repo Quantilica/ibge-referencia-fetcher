@@ -1,9 +1,9 @@
 # Chama o workflow de testes compartilhado (Quantilica/.github). O que é próprio
 # deste repositório fica em `with:`; o resto (matriz reduzida no push/PR e completa
 # na tag e no agendamento, cache do uv, zizmor) vive lá.
-# - Matriz: o template gera 3.12 e 3.13. Um repositório cujas dependências já
-#   passam no 3.14 inclui o 3.14 em `python-versions` e passa a menor e a maior
-#   versão em `python-versions-quick` (o push/PR roda só essas duas).
+# - Matriz: o push e o PR rodam a matriz rápida do workflow compartilhado (3.12, a
+#   menor suportada, e 3.14, a de produção); a tag, o agendamento e o dispatch
+#   rodam `python-versions`, que inclui o 3.13.
 # - pyright: informativo por padrão. Vira bloqueante com `pyright: blocking`
 #   quando o repositório zerar os erros do pyright.
 # - Pacote de sistema (`apt-packages`) e variável de ambiente (`env-vars`) entram em
@@ -36,12 +36,9 @@ concurrency:
 
 jobs:
   test:
-    uses: Quantilica/.github/.github/workflows/python-tests.yml@dc6df42a0a08aeed9dcee9e4f59f94a7da232472 # python-tests.yml do Quantilica/.github
+    uses: Quantilica/.github/.github/workflows/python-tests.yml@606e5da6a60b162811ca2ccca4e446b87cc3666c # python-tests.yml do Quantilica/.github
     with:
       python-versions: '["3.12","3.13","3.14"]'
-      python-versions-quick: '["3.12","3.13"]'
       extras: "analysis"
       pyright: blocking
-      # Job extra: roda a suíte com as menores versões que o pyproject aceita (informativo).
-      piso: informative
 
