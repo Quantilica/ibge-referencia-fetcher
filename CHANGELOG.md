@@ -7,6 +7,10 @@ e este projeto adere ao [Semantic Versioning](https://semver.org/lang/pt-BR/).
 
 ## [Unreleased]
 
+### Alterado
+
+- Coluna do contrato que o JSON da fonte não traz deixa de ser gravada como coluna nula: fica fora do Parquet e listada em `quantilica.missing_columns` no rodapé (comportamento do `quantilica-analytics` 0.24.0, piso do extra `analysis`). Nenhum dataset do lake atual é afetado, pois a API traz todas as chaves declaradas.
+
 ## [0.2.0] - 2026-12-19
 
 ### Adicionado

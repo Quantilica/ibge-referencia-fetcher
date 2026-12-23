@@ -413,10 +413,10 @@ def test_column_that_is_all_null_keeps_the_contract_type(
     assert schema.field("nome_regiao_intermediaria").type == pa.string()
 
 
-def test_column_missing_from_the_source_is_null_of_the_contract_type(
+def test_column_missing_from_the_source_is_omitted_and_listed_as_missing(
     raw_dir: Path, tmp_path: Path
 ) -> None:
-    """Chave opcional ausente do JSON (microrregião) vira coluna nula, tipada."""
+    """Chave opcional ausente do JSON (microrregião): coluna omitida e listada."""
     path = raw_dir / "municipios" / "municipios@20261209.json"
     rows = json.loads(path.read_text(encoding="utf-8"))
     for row in rows:
@@ -428,9 +428,13 @@ def test_column_missing_from_the_source_is_null_of_the_contract_type(
 
     assert result.errors == []
     [parquet] = _parquets(tmp_path / "lake", "municipios")
-    table = pq.read_table(parquet)
-    assert table.column("codigo_microrregiao").null_count == table.num_rows
-    assert table.schema.field("codigo_microrregiao").type == pa.string()
+    schema = pq.read_schema(parquet)
+    # analytics 0.24.0: a coluna do contrato que a fonte não traz não é gravada
+    assert "codigo_microrregiao" not in schema.names
+    assert "nome_microrregiao" not in schema.names
+    faltam = json.loads(schema.metadata[b"quantilica.missing_columns"])
+    assert {"codigo_microrregiao", "nome_microrregiao"} <= set(faltam)
+    assert pq.read_table(parquet).num_rows == len(rows)
 
 
 # --- failures -------------------------------------------------------------------
