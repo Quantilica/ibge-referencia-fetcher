@@ -26,7 +26,7 @@ classifiers = [
 ]
 dependencies = [
     # Piso: SCHEMA_VERSION (schema v2 do lake tipado) entrou no core 0.36.0.
-    "quantilica-core>=0.36.0",
+    "quantilica-core>=0.38.0",
 ]
 
 [project.optional-dependencies]
@@ -34,8 +34,9 @@ analysis = [
     "polars>=1.30.0",
     # Piso: o contrato de colunas tipado (DataContract.from_toml, lake_tipos,
     # write_polars(contract=) e a passagem das colunas reservadas de malhas)
-    # entrou no analytics 0.22.0; a suíte passa isolada nesse piso.
-    "quantilica-analytics>=0.22.0",
+    # entrou no analytics 0.22.0; a omissão da coluna do contrato que a fonte não
+    # traz (os testes dependem dela) entrou no 0.24.0.
+    "quantilica-analytics>=0.24.0",
 ]
 
 [project.urls]
@@ -61,7 +62,7 @@ dev = [
     "pytest>=8.0.0",
     "pytest-cov>=7.1",
     "quantilica-cli>=0.34.0",
-    "quantilica-core[docs]>=0.36.0",
+    "quantilica-core[docs]>=0.38.0",
     "typer>=0.15.0",
     "rich>=13.0.0",
 ]
