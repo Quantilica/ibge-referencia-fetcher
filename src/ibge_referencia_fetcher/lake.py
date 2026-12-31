@@ -25,8 +25,6 @@ from __future__ import annotations
 import json
 import logging
 import re
-from functools import cache
-from importlib import resources
 from pathlib import Path
 from typing import Any, cast
 
@@ -34,6 +32,7 @@ try:
     import polars as pl
     from quantilica.analytics.geo import extract_wkb_and_bbox
     from quantilica.analytics.lake import ConvertResult, LakeWriter
+    from quantilica.analytics.lake_comum import load_packaged_contract, one_line
     from quantilica.analytics.schema import DataContract
     from quantilica.core.lake import (
         SCHEMA_VERSION,
@@ -82,13 +81,10 @@ _MALHA_FILE = re.compile(r"^malhas_([a-z]{2})$")
 _CODE_7 = re.compile(r"^\d{7}$")
 
 CONTRACTS_PACKAGE = "ibge_referencia_fetcher"
-CONTRACTS_DIR = "contratos"
-CONTRACT_SUFFIX = ".columns.toml"
 
 CODIGO_MUNICIPIO_6 = "codigo_municipio_ibge_6_digitos"
 
 
-@cache
 def contrato(dataset_id: str) -> DataContract:
     """Contrato de colunas empacotado de ``dataset_id`` (em cache).
 
@@ -99,16 +95,7 @@ def contrato(dataset_id: str) -> DataContract:
         FileNotFoundError: O dataset não tem contrato empacotado.
         ContratoInvalido: O contrato quebra as regras de um contrato tipado.
     """
-    resource = (
-        resources.files(CONTRACTS_PACKAGE)
-        / CONTRACTS_DIR
-        / f"{dataset_id}{CONTRACT_SUFFIX}"
-    )
-    if not resource.is_file():
-        raise FileNotFoundError(
-            f"sem contrato de colunas empacotado para {dataset_id!r}"
-        )
-    return DataContract.from_toml(resource.read_text(encoding="utf-8"))
+    return load_packaged_contract(CONTRACTS_PACKAGE, dataset_id)
 
 
 def localidades_frame(dataset: str, rows: list[dict[str, Any]]) -> pl.DataFrame:
@@ -226,15 +213,8 @@ def _writer(lake_dir: Path, dataset: str, *, force: bool) -> LakeWriter:
     )
 
 
-def _one_line(exc: BaseException, limit: int = 600) -> str:
-    """A mensagem do erro numa linha, para que uma falha de conversão mostre a coluna.
-
-    A mensagem do motor para um cast que falhou lista as colunas nas linhas depois da
-    primeira; guardar só a primeira esconderia qual coluna quebrou.
-    """
-    parts = [line.strip() for line in str(exc).splitlines() if line.strip()]
-    text = " ".join(parts) if parts else repr(exc)
-    return text if len(text) <= limit else text[: limit - 1] + "…"
+#: Corte, em caracteres, da mensagem de erro no relatório da conversão.
+ERROR_LIMIT = 600
 
 
 def _build_frame(dataset: str, path: Path, uf: str | None) -> pl.DataFrame:
@@ -319,7 +299,7 @@ class IbgeReferenciaLakeConverter:
                         converter=f"ibge-referencia-fetcher {__version__}",
                     )
                 except Exception as exc:  # noqa: BLE001 - um arquivo não derruba os demais
-                    result.errors.append(f"{path.name}: {_one_line(exc)}")
+                    result.errors.append(f"{path.name}: {one_line(exc, ERROR_LIMIT)}")
                     continue
                 if written.status == "skipped":
                     result.skipped += 1
