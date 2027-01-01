@@ -28,7 +28,8 @@ dependencies = [
     # Piso: SCHEMA_VERSION (schema v2 do lake tipado) entrou no core 0.36.0.
     # 0.40.0: quantilica.core.standalone, lazy_convert e testing.
     # 0.43.0: quantilica.core.catalog.
-    "quantilica-core>=0.43.0",
+    # 0.45.0: a CLI autônoma expande os argumentos no Windows.
+    "quantilica-core>=0.45.0",
 ]
 
 [project.optional-dependencies]
@@ -65,7 +66,7 @@ dev = [
     "pytest>=8.0.0",
     "pytest-cov>=7.1",
     "quantilica-cli>=0.34.0",
-    "quantilica-core[docs]>=0.43.0",
+    "quantilica-core[docs]>=0.45.0",
     "typer>=0.15.0",
     "rich>=13.0.0",
 ]
